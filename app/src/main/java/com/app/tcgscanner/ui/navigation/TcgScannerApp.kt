@@ -1,0 +1,103 @@
+package com.app.tcgscanner.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
+import com.app.tcgscanner.ui.views.collectionSection
+import com.app.tcgscanner.ui.views.scannerSection
+import com.app.tcgscanner.ui.views.settingsSection
+
+@Composable
+fun TcgScannerApp(
+    modifier: Modifier = Modifier
+) {
+    val navigationState = rememberNavigationState(
+        startRoute = ScannerRoute,
+        topLevelRoutes = TOP_LEVEL_ROUTES
+    )
+    val navigator = remember(navigationState) { Navigator(navigationState) }
+
+    val entryProvider = entryProvider<NavKey> {
+        scannerSection(
+            onScanCompleted = { cardId, confidence ->
+                navigator.navigate(ScanResultRoute(cardId = cardId, confidence = confidence))
+            },
+            onOpenCardDetail = { cardId ->
+                navigator.navigate(CardDetailRoute(cardId = cardId))
+            },
+            onBack = { navigator.goBack() }
+        )
+        collectionSection(
+            reselectEvents = navigator.reselectEvents,
+            onCardClick = { cardId ->
+                navigator.navigate(CardDetailRoute(cardId = cardId))
+            },
+            onBack = { navigator.goBack() }
+        )
+        settingsSection(
+            onAboutClick = { navigator.navigate(AboutRoute) },
+            onBack = { navigator.goBack() }
+        )
+    }
+
+    val showBottomBar = navigationState.currentRoute in TOP_LEVEL_ROUTES
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                NavigationBar {
+                    TOP_LEVEL_DESTINATIONS.forEach { destination ->
+                        val isSelected = destination.route == navigationState.topLevelRoute
+                        NavigationBarItem(
+                            selected = isSelected,
+                            onClick = { navigator.navigate(destination.route) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isSelected) {
+                                        destination.selectedIcon
+                                    } else {
+                                        destination.unselectedIcon
+                                    },
+                                    contentDescription = destination.label
+                                )
+                            },
+                            label = { Text(destination.label) }
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavDisplay(
+            entries = navigationState.toDecoratedEntries(entryProvider),
+            onBack = { navigator.goBack() },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+        )
+    }
+}
