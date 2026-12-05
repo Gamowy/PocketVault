@@ -74,10 +74,11 @@ import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.utils.captureCardPhotoToCache
 import com.app.tcgscanner.viewmodels.CardScannerUiState
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 fun EntryProviderScope<NavKey>.scannerSection(
-    scannerState: CardScannerUiState,
+    scannerState: StateFlow<CardScannerUiState>,
     onPhotoCaptured: (imagePath: String) -> Unit,
     onOpenScanResult: (imagePath: String) -> Unit,
     onIdentifyRequested: (imagePath: String) -> Unit,
@@ -95,7 +96,10 @@ fun EntryProviderScope<NavKey>.scannerSection(
             imagePath = key.imagePath,
             scannerState = scannerState,
             onRetake = onBack,
-            onIdentifyCard = { onOpenScanResult(key.imagePath) },
+            onIdentifyCard = {
+                onIdentifyRequested(key.imagePath)
+                onOpenScanResult(key.imagePath)
+            },
         )
     }
 

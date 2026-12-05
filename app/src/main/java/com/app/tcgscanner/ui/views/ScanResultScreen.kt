@@ -35,35 +35,34 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.viewmodels.CardScannerUiState
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanResultScreen(
     imagePath: String,
-    scannerState: CardScannerUiState,
+    scannerState: StateFlow<CardScannerUiState>,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(imagePath, scannerState.ready) {
-        if (scannerState.ready && scannerState.result?.imagePath != imagePath && !scannerState.isRecognizing) {
-            onIdentifyRequested(imagePath)
-        }
-    }
+    val currentScannerState by scannerState.collectAsStateWithLifecycle()
 
-    val result = scannerState.result?.takeIf { it.imagePath == imagePath }
+    val result = currentScannerState.result?.takeIf { it.imagePath == imagePath }
+    val scannerError = currentScannerState.error
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -82,7 +81,8 @@ fun ScanResultScreen(
         },
     ) { innerPadding ->
         when {
-            scannerState.isLoadingModel || scannerState.isRecognizing || (result == null && scannerState.error == null) -> {
+            currentScannerState.isLoadingModel || currentScannerState.isRecognizing ||
+                (result == null && currentScannerState.error == null) -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -95,10 +95,10 @@ fun ScanResultScreen(
                     ) {
                         CircularProgressIndicator()
                         Text(
-                            text = if (scannerState.isLoadingModel) {
+                            text = if (currentScannerState.isLoadingModel) {
                                 "Loading LiteRT model..."
                             } else {
-                                "Running LiteRT (${scannerState.accelerator.name}) + pHash matching..."
+                                "Running LiteRT (${currentScannerState.accelerator.name}) + pHash matching..."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,7 +107,7 @@ fun ScanResultScreen(
                 }
             }
 
-            scannerState.error != null && result == null -> {
+            scannerError != null && result == null -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -117,7 +117,7 @@ fun ScanResultScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = scannerState.error,
+                        text = scannerError,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -131,7 +131,7 @@ fun ScanResultScreen(
             result != null -> {
                 ScanResultContent(
                     result = result,
-                    acceleratorName = scannerState.accelerator.name,
+                    acceleratorName = currentScannerState.accelerator.name,
                     onViewCardDetail = onViewCardDetail,
                     onBack = onBack,
                     modifier = Modifier

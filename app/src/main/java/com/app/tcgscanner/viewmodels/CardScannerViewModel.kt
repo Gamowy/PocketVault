@@ -2,6 +2,7 @@ package com.app.tcgscanner.viewmodels
 
 import android.app.Application
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.RecognitionResult
@@ -104,6 +105,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun identifyCard(imagePath: String) {
+        Log.d("TEST", "lets gooo")
         scope.launch {
             val currentResult = _uiState.value.result
             if (currentResult != null && currentResult.imagePath == imagePath) {
@@ -145,7 +147,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 } finally {
                     bitmap.recycle()
                 }
-
+                Log.d("TEST", "DONE")
                 _uiState.update {
                     it.copy(
                         isRecognizing = false,

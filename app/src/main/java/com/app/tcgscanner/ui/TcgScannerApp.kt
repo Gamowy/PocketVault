@@ -16,10 +16,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -44,7 +42,6 @@ fun TcgScannerApp(
     modifier: Modifier = Modifier
 ) {
     val scannerViewModel: CardScannerViewModel = viewModel()
-    val scannerState by scannerViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         scannerViewModel.load(Accelerator.GPU)
@@ -58,7 +55,7 @@ fun TcgScannerApp(
 
     val entryProvider = entryProvider<NavKey> {
         scannerSection(
-            scannerState = scannerState,
+            scannerState = scannerViewModel.uiState,
             onPhotoCaptured = { imagePath ->
                 navigator.navigate(CapturedCardPreviewRoute(imagePath = imagePath))
             },
