@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,16 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +41,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,15 +52,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.ui.components.CameraHardwareState
@@ -75,11 +73,14 @@ import com.app.tcgscanner.ui.navigation.ScannerRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.utils.captureCardPhotoToCache
+import com.app.tcgscanner.viewmodels.CardScannerUiState
 import kotlinx.coroutines.launch
 
 fun EntryProviderScope<NavKey>.scannerSection(
+    scannerState: CardScannerUiState,
     onPhotoCaptured: (imagePath: String) -> Unit,
-    onIdentifyCard: () -> Unit,
+    onOpenScanResult: (imagePath: String) -> Unit,
+    onIdentifyRequested: (imagePath: String) -> Unit,
     onOpenCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -92,22 +93,23 @@ fun EntryProviderScope<NavKey>.scannerSection(
     entry<CapturedCardPreviewRoute> { key ->
         CapturedCardPreviewScreen(
             imagePath = key.imagePath,
+            scannerState = scannerState,
             onRetake = onBack,
-            onIdentifyCard = onIdentifyCard,
+            onIdentifyCard = { onOpenScanResult(key.imagePath) },
         )
     }
 
     entry<ScanResultRoute> { key ->
         ScanResultScreen(
-            cardId = key.cardId,
-            confidence = key.confidence,
-            onViewCardDetail = { onOpenCardDetail(key.cardId) },
+            imagePath = key.imagePath,
+            scannerState = scannerState,
+            onIdentifyRequested = onIdentifyRequested,
+            onViewCardDetail = onOpenCardDetail,
             onBack = onBack,
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(
     onPhotoCaptured: (imagePath: String) -> Unit,
@@ -155,11 +157,6 @@ fun ScannerScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text("TCG Scanner") },
-            )
-        },
     ) { innerPadding ->
         if (!hasCameraPermission) {
             CameraPermissionPrompt(
@@ -332,6 +329,9 @@ private fun ShutterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pokeballRed = TcgTheme.colors.pokeballRed
+    val bandColor = Color(0xFF1C1B1C)
+
     IconButton(
         onClick = onClick,
         enabled = !isCapturing,
@@ -339,23 +339,84 @@ private fun ShutterButton(
             .size(72.dp)
             .clip(CircleShape)
             .border(width = 3.dp, color = Color.White, shape = CircleShape)
-            .padding(6.dp)
+            .padding(4.dp)
             .clip(CircleShape)
-            .background(TcgTheme.colors.pokeballRed),
+            .semantics { contentDescription = "Take picture" },
     ) {
-        if (isCapturing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(26.dp),
-                color = Color.White,
-                strokeWidth = 2.5.dp,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Filled.CameraAlt,
-                contentDescription = "Take picture",
-                tint = Color.White,
-                modifier = Modifier.size(28.dp),
-            )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val radius = size.minDimension / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val bandStroke = size.minDimension * 0.11f
+
+                // Top red half
+                drawArc(
+                    color = pokeballRed,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                )
+
+                // Bottom white half
+                drawArc(
+                    color = Color.White,
+                    startAngle = 0f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                )
+
+                // Horizontal center band
+                drawLine(
+                    color = bandColor,
+                    start = Offset(0f, center.y),
+                    end = Offset(size.width, center.y),
+                    strokeWidth = bandStroke,
+                )
+
+                // Outer border
+                drawCircle(
+                    color = bandColor,
+                    radius = radius - (bandStroke / 4f),
+                    center = center,
+                    style = Stroke(width = bandStroke * 0.55f),
+                )
+
+                // Center Poké Ball button
+                drawCircle(
+                    color = bandColor,
+                    radius = radius * 0.34f,
+                    center = center,
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = radius * 0.21f,
+                    center = center,
+                )
+                drawCircle(
+                    color = Color(0xFFD5D2D4),
+                    radius = radius * 0.12f,
+                    center = center,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
+
+            if (isCapturing) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(26.dp),
+                        color = Color.White,
+                        strokeWidth = 2.5.dp,
+                    )
+                }
+            }
         }
     }
 }
@@ -402,72 +463,6 @@ private fun CameraPermissionPrompt(
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(onClick = onOpenAppSettings) {
                 Text("Open App Settings")
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ScanResultScreen(
-    cardId: String,
-    confidence: Float,
-    onViewCardDetail: () -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text("Scan Result") },
-                navigationIcon = {
-                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "Matched Card ID: $cardId",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = "Confidence: ${(confidence * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Button(
-                onClick = dropUnlessResumed(block = onViewCardDetail),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Open Card Details")
-            }
-
-            OutlinedButton(
-                onClick = dropUnlessResumed(block = onBack),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Scan Another Card")
             }
         }
     }

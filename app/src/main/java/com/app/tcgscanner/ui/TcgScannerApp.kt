@@ -15,8 +15,12 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -32,11 +36,20 @@ import com.app.tcgscanner.ui.navigation.rememberNavigationState
 import com.app.tcgscanner.ui.views.collectionSection
 import com.app.tcgscanner.ui.views.scannerSection
 import com.app.tcgscanner.ui.views.settingsSection
+import com.app.tcgscanner.viewmodels.CardScannerViewModel
+import com.google.ai.edge.litert.Accelerator
 
 @Composable
 fun TcgScannerApp(
     modifier: Modifier = Modifier
 ) {
+    val scannerViewModel: CardScannerViewModel = viewModel()
+    val scannerState by scannerViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        scannerViewModel.load(Accelerator.GPU)
+    }
+
     val navigationState = rememberNavigationState(
         startRoute = ScannerRoute,
         topLevelRoutes = TOP_LEVEL_ROUTES
@@ -45,11 +58,15 @@ fun TcgScannerApp(
 
     val entryProvider = entryProvider<NavKey> {
         scannerSection(
+            scannerState = scannerState,
             onPhotoCaptured = { imagePath ->
                 navigator.navigate(CapturedCardPreviewRoute(imagePath = imagePath))
             },
-            onIdentifyCard = {
-                navigator.navigate(ScanResultRoute(cardId = "sv3pt5-151", confidence = 0.96f))
+            onOpenScanResult = { imagePath ->
+                navigator.navigate(ScanResultRoute(imagePath = imagePath))
+            },
+            onIdentifyRequested = { imagePath ->
+                scannerViewModel.identifyCard(imagePath)
             },
             onOpenCardDetail = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
@@ -58,6 +75,7 @@ fun TcgScannerApp(
         )
         collectionSection(
             reselectEvents = navigator.reselectEvents,
+            findCardMeta = { cardId -> scannerViewModel.findCardMeta(cardId) },
             onCardClick = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
             },

@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.CollectionRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.emptyFlow
 
 fun EntryProviderScope<NavKey>.collectionSection(
     reselectEvents: Flow<NavKey>,
+    findCardMeta: (cardId: String) -> CardMeta?,
     onCardClick: (cardId: String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -55,6 +57,7 @@ fun EntryProviderScope<NavKey>.collectionSection(
         )
         CardDetailScreen(
             cardId = viewModel.route.cardId,
+            cardMeta = findCardMeta(viewModel.route.cardId),
             onBack = onBack
         )
     }
@@ -114,6 +117,7 @@ fun CollectionScreen(
 @Composable
 fun CardDetailScreen(
     cardId: String,
+    cardMeta: CardMeta?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -121,7 +125,7 @@ fun CardDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Card Detail") },
+                title = { Text(cardMeta?.name ?: "Card Detail") },
                 navigationIcon = {
                     IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
@@ -141,11 +145,18 @@ fun CardDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Card ID: $cardId",
+                text = cardMeta?.name ?: "Card ID: $cardId",
                 style = MaterialTheme.typography.headlineSmall
             )
+            if (cardMeta != null) {
+                Text(
+                    text = "${cardMeta.set_name} (${cardMeta.set_id} • #${cardMeta.localId})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             Text(
-                text = "Detailed card stats, set info, and pricing will be displayed here.",
+                text = "Card ID: $cardId",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -43,11 +43,13 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.utils.loadBitmapFromPath
+import com.app.tcgscanner.viewmodels.CardScannerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CapturedCardPreviewScreen(
     imagePath: String,
+    scannerState: CardScannerUiState,
     onRetake: () -> Unit,
     onIdentifyCard: () -> Unit,
     modifier: Modifier = Modifier,
@@ -110,7 +112,11 @@ fun CapturedCardPreviewScreen(
 
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.tertiaryContainer,
+                color = if (scannerState.error != null) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                },
             ) {
                 Row(
                     modifier = Modifier
@@ -119,16 +125,37 @@ fun CapturedCardPreviewScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
-                        contentDescription = null,
-                        tint = TcgTheme.colors.tcgGold,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    if (scannerState.isLoadingModel) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            tint = if (scannerState.error != null) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                TcgTheme.colors.tcgGold
+                            },
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    val statusText = when {
+                        scannerState.error != null -> scannerState.error
+                        scannerState.ready ->
+                            "LiteRT ready (${scannerState.accelerator.name}, ${scannerState.totalIndexedCards} cards)"
+                        else -> "Initializing LiteRT card recognizer..."
+                    }
                     Text(
-                        text = "LiteRT on-device card classification will analyze this image next.",
+                        text = statusText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = if (scannerState.error != null) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        },
                     )
                 }
             }
@@ -152,6 +179,7 @@ fun CapturedCardPreviewScreen(
 
                 Button(
                     onClick = dropUnlessResumed(block = onIdentifyCard),
+                    enabled = scannerState.ready,
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -173,6 +201,7 @@ private fun CapturedCardPreviewScreenPreview() {
     TcgScannerTheme {
         CapturedCardPreviewScreen(
             imagePath = "",
+            scannerState = CardScannerUiState(ready = true, totalIndexedCards = 5242),
             onRetake = {},
             onIdentifyCard = {},
         )

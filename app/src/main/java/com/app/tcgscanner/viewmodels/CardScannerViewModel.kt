@@ -1,0 +1,185 @@
+package com.app.tcgscanner.viewmodels
+
+import android.app.Application
+import android.graphics.BitmapFactory
+import androidx.lifecycle.AndroidViewModel
+import com.app.tcgscanner.models.CardMeta
+import com.app.tcgscanner.models.RecognitionResult
+import com.app.tcgscanner.repositories.CardIndexData
+import com.app.tcgscanner.repositories.CardRepository
+import com.app.tcgscanner.services.CardEmbedder
+import com.app.tcgscanner.services.CardRecognizer
+import com.google.ai.edge.litert.Accelerator
+import com.google.ai.edge.litert.LiteRtException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.concurrent.Executors
+
+data class CardScannerUiState(
+    val isLoadingModel: Boolean = false,
+    val ready: Boolean = false,
+    val accelerator: Accelerator = Accelerator.CPU,
+    val isRecognizing: Boolean = false,
+    val result: RecognitionResult? = null,
+    val error: String? = null,
+    val totalIndexedCards: Int = 0,
+)
+
+class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
+    private val executor = Executors.newSingleThreadExecutor()
+    private val scope = CoroutineScope(
+        SupervisorJob() + executor.asCoroutineDispatcher(),
+    )
+
+    private var recognizer: CardRecognizer? = null
+    private var cachedIndex: CardIndexData? = null
+
+    private val _uiState = MutableStateFlow(CardScannerUiState())
+    val uiState: StateFlow<CardScannerUiState> = _uiState.asStateFlow()
+
+    fun load(preferred: Accelerator = Accelerator.GPU) {
+        scope.launch {
+            if (recognizer != null) return@launch
+            _uiState.update { it.copy(isLoadingModel = true, error = null) }
+
+            val appContext = getApplication<Application>()
+
+            val indexData = try {
+                cachedIndex ?: CardRepository.loadFromAssets(appContext).also { cachedIndex = it }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingModel = false,
+                        error = e.localizedMessage ?: "Failed to load card database",
+                    )
+                }
+                return@launch
+            }
+
+            val (embedder, selectedAccelerator) = try {
+                CardEmbedder(appContext, preferred) to preferred
+            } catch (gpuError: LiteRtException) {
+                if (preferred != Accelerator.CPU) {
+                    try {
+                        CardEmbedder(appContext, Accelerator.CPU) to Accelerator.CPU
+                    } catch (cpuError: LiteRtException) {
+                        _uiState.update {
+                            it.copy(
+                                isLoadingModel = false,
+                                error = cpuError.localizedMessage ?: "Failed to load card embedder",
+                            )
+                        }
+                        return@launch
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingModel = false,
+                            error = gpuError.localizedMessage ?: "Failed to load card embedder",
+                        )
+                    }
+                    return@launch
+                }
+            }
+
+            recognizer = CardRecognizer(embedder = embedder, index = indexData)
+            _uiState.update {
+                it.copy(
+                    isLoadingModel = false,
+                    ready = true,
+                    accelerator = selectedAccelerator,
+                    totalIndexedCards = indexData.size,
+                    error = null,
+                )
+            }
+        }
+    }
+
+    fun identifyCard(imagePath: String) {
+        scope.launch {
+            val currentResult = _uiState.value.result
+            if (currentResult != null && currentResult.imagePath == imagePath) {
+                return@launch
+            }
+
+            val activeRecognizer = recognizer
+            if (activeRecognizer == null) {
+                _uiState.update {
+                    it.copy(
+                        isRecognizing = false,
+                        error = "Model is not loaded yet.",
+                    )
+                }
+                return@launch
+            }
+
+            _uiState.update { it.copy(isRecognizing = true, error = null) }
+
+            try {
+                val file = File(imagePath)
+                if (!file.exists()) {
+                    _uiState.update {
+                        it.copy(isRecognizing = false, error = "Captured image file not found.")
+                    }
+                    return@launch
+                }
+
+                val bitmap = BitmapFactory.decodeFile(imagePath)
+                if (bitmap == null) {
+                    _uiState.update {
+                        it.copy(isRecognizing = false, error = "Unable to decode captured image.")
+                    }
+                    return@launch
+                }
+
+                val recognitionResult = try {
+                    activeRecognizer.recognizeBitmap(bitmap, imagePath)
+                } finally {
+                    bitmap.recycle()
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isRecognizing = false,
+                        result = recognitionResult,
+                        error = null,
+                    )
+                }
+            } catch (e: LiteRtException) {
+                _uiState.update {
+                    it.copy(
+                        isRecognizing = false,
+                        error = e.localizedMessage ?: "LiteRT inference error",
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isRecognizing = false,
+                        error = e.localizedMessage ?: "Card recognition failed",
+                    )
+                }
+            }
+        }
+    }
+
+    fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)
+
+    override fun onCleared() {
+        scope.launch {
+            recognizer?.close()
+            recognizer = null
+        }.invokeOnCompletion {
+            scope.cancel()
+        }
+        executor.shutdown()
+    }
+}

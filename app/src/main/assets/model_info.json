@@ -1,0 +1,58 @@
+{
+ "model_id": "best.pt:ce231e73d25f",
+ "input": {
+  "shape": [
+   1,
+   224,
+   224,
+   3
+  ],
+  "dtype": "float32",
+  "layout": "NHWC",
+  "color": "RGB",
+  "range": [
+   0.0,
+   1.0
+  ]
+ },
+ "output": {
+  "shape": [
+   1,
+   960
+  ],
+  "dtype": "float32",
+  "l2_normalized": true
+ },
+ "index_cards_json_sha": "c948e1110fae",
+ "n_cards": 5242,
+ "sets": [
+  "30th",
+  "base1",
+  "base2",
+  "me01",
+  "me02",
+  "me02.5",
+  "me03",
+  "me04",
+  "me05",
+  "me06",
+  "sv01",
+  "sv02",
+  "sv03",
+  "sv03.5",
+  "sv04",
+  "sv04.5",
+  "sv05",
+  "sv06",
+  "sv06.5",
+  "sv07",
+  "sv08",
+  "sv08.5",
+  "sv09",
+  "sv10",
+  "sv10.5b",
+  "sv10.5w",
+  "svp",
+  "swsh3"
+ ]
+}
