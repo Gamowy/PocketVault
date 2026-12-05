@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.app.tcgscanner.ui.navigation.TcgScannerApp
+import com.app.tcgscanner.ui.TcgScannerApp
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 
 class MainActivity : ComponentActivity() {

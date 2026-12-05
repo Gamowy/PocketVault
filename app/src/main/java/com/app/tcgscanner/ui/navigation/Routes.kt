@@ -15,9 +15,14 @@ import kotlinx.serialization.Serializable
 data object ScannerRoute : NavKey
 
 @Serializable
+data class CapturedCardPreviewRoute(
+    val imagePath: String,
+) : NavKey
+
+@Serializable
 data class ScanResultRoute(
     val cardId: String,
-    val confidence: Float
+    val confidence: Float,
 ) : NavKey
 
 @Serializable

@@ -1,4 +1,4 @@
-package com.app.tcgscanner.ui.navigation
+package com.app.tcgscanner.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -20,6 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.app.tcgscanner.ui.navigation.AboutRoute
+import com.app.tcgscanner.ui.navigation.CapturedCardPreviewRoute
+import com.app.tcgscanner.ui.navigation.CardDetailRoute
+import com.app.tcgscanner.ui.navigation.Navigator
+import com.app.tcgscanner.ui.navigation.ScanResultRoute
+import com.app.tcgscanner.ui.navigation.ScannerRoute
+import com.app.tcgscanner.ui.navigation.TOP_LEVEL_DESTINATIONS
+import com.app.tcgscanner.ui.navigation.TOP_LEVEL_ROUTES
+import com.app.tcgscanner.ui.navigation.rememberNavigationState
 import com.app.tcgscanner.ui.views.collectionSection
 import com.app.tcgscanner.ui.views.scannerSection
 import com.app.tcgscanner.ui.views.settingsSection
@@ -36,8 +45,11 @@ fun TcgScannerApp(
 
     val entryProvider = entryProvider<NavKey> {
         scannerSection(
-            onScanCompleted = { cardId, confidence ->
-                navigator.navigate(ScanResultRoute(cardId = cardId, confidence = confidence))
+            onPhotoCaptured = { imagePath ->
+                navigator.navigate(CapturedCardPreviewRoute(imagePath = imagePath))
+            },
+            onIdentifyCard = {
+                navigator.navigate(ScanResultRoute(cardId = "sv3pt5-151", confidence = 0.96f))
             },
             onOpenCardDetail = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
