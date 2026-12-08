@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import com.app.tcgscanner.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -54,7 +55,7 @@ suspend fun captureCardPhotoToCache(
     return withContext(Dispatchers.IO) {
         val (bytes, rotationDegrees) = encodedBytesWithRotation
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            ?: error("Failed to decode captured image")
+            ?: error(context.getString(R.string.error_decode_captured_image))
 
         val uprightBitmap = if (rotationDegrees != 0) {
             val matrix = Matrix().apply {

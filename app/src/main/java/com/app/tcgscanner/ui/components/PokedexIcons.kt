@@ -190,13 +190,13 @@ private fun PokedexIconsPreview() {
             ) {
                 Icon(
                     imageVector = PokedexIcons.Filled,
-                    contentDescription = "Collection Selected",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(28.dp),
                 )
                 Icon(
                     imageVector = PokedexIcons.Outlined,
-                    contentDescription = "Collection Unselected",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp),
                 )

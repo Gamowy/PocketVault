@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.repositories.CardIndexData
@@ -59,7 +60,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.update {
                     it.copy(
                         isLoadingModel = false,
-                        error = e.localizedMessage ?: "Failed to load card database",
+                        error = e.localizedMessage ?: appContext.getString(R.string.error_load_card_database),
                     )
                 }
                 return@launch
@@ -75,7 +76,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                         _uiState.update {
                             it.copy(
                                 isLoadingModel = false,
-                                error = cpuError.localizedMessage ?: "Failed to load card embedder",
+                                error = cpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
                             )
                         }
                         return@launch
@@ -84,7 +85,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                     _uiState.update {
                         it.copy(
                             isLoadingModel = false,
-                            error = gpuError.localizedMessage ?: "Failed to load card embedder",
+                            error = gpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
                         )
                     }
                     return@launch
@@ -112,12 +113,13 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
 
+            val appContext = getApplication<Application>()
             val activeRecognizer = recognizer
             if (activeRecognizer == null) {
                 _uiState.update {
                     it.copy(
                         isRecognizing = false,
-                        error = "Model is not loaded yet.",
+                        error = appContext.getString(R.string.error_model_not_loaded),
                     )
                 }
                 return@launch
@@ -129,7 +131,10 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 val file = File(imagePath)
                 if (!file.exists()) {
                     _uiState.update {
-                        it.copy(isRecognizing = false, error = "Captured image file not found.")
+                        it.copy(
+                            isRecognizing = false,
+                            error = appContext.getString(R.string.error_captured_image_not_found),
+                        )
                     }
                     return@launch
                 }
@@ -137,7 +142,10 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 val bitmap = BitmapFactory.decodeFile(imagePath)
                 if (bitmap == null) {
                     _uiState.update {
-                        it.copy(isRecognizing = false, error = "Unable to decode captured image.")
+                        it.copy(
+                            isRecognizing = false,
+                            error = appContext.getString(R.string.error_decode_captured_image),
+                        )
                     }
                     return@launch
                 }
@@ -159,14 +167,14 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.update {
                     it.copy(
                         isRecognizing = false,
-                        error = e.localizedMessage ?: "LiteRT inference error",
+                        error = e.localizedMessage ?: appContext.getString(R.string.error_litert_inference),
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isRecognizing = false,
-                        error = e.localizedMessage ?: "Card recognition failed",
+                        error = e.localizedMessage ?: appContext.getString(R.string.error_card_recognition_failed),
                     )
                 }
             }

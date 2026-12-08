@@ -38,9 +38,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.theme.TcgTheme
 
 data class CameraHardwareState(
@@ -61,6 +63,8 @@ fun CameraScannerViewfinder(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lensUnavailableMessage = stringResource(R.string.camera_lens_unavailable)
+    val cameraStartErrorMessage = stringResource(R.string.camera_start_error)
 
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
@@ -90,7 +94,7 @@ fun CameraScannerViewfinder(
 
             if (!cameraProvider.hasCamera(selector)) {
                 boundCamera = null
-                errorMessage = "Requested camera lens is unavailable on this device."
+                errorMessage = lensUnavailableMessage
                 onHardwareStateChanged(
                     CameraHardwareState(
                         camera = null,
@@ -124,7 +128,7 @@ fun CameraScannerViewfinder(
             )
         } catch (t: Throwable) {
             boundCamera = null
-            errorMessage = t.localizedMessage ?: "Unable to start camera."
+            errorMessage = t.localizedMessage ?: cameraStartErrorMessage
             onHardwareStateChanged(
                 CameraHardwareState(
                     camera = null,

@@ -56,6 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +66,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.components.CameraHardwareState
 import com.app.tcgscanner.ui.components.CameraScannerViewfinder
 import com.app.tcgscanner.ui.navigation.CapturedCardPreviewRoute
@@ -201,12 +203,14 @@ fun ScannerScreen(
                     color = Color.Black.copy(alpha = 0.55f),
                 ) {
                     Text(
-                        text = "Align Pokémon card inside the frame • Tap to focus",
+                        text = stringResource(R.string.scanner_align_hint),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         color = Color.White,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+
+                val captureFailedMessage = stringResource(R.string.scanner_capture_failed)
 
                 CameraControlsBar(
                     isTorchOn = hardwareState.isTorchOn,
@@ -233,7 +237,7 @@ fun ScannerScreen(
                             }.onFailure { error ->
                                 isCapturing = false
                                 snackbarHostState.showSnackbar(
-                                    error.localizedMessage ?: "Failed to capture card photo",
+                                    error.localizedMessage ?: captureFailedMessage,
                                 )
                             }
                         }
@@ -299,7 +303,13 @@ private fun CameraControlsBar(
             ) {
                 Icon(
                     imageVector = if (isTorchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-                    contentDescription = if (isTorchOn) "Disable flashlight" else "Enable flashlight",
+                    contentDescription = stringResource(
+                        if (isTorchOn) {
+                            R.string.scanner_disable_flashlight
+                        } else {
+                            R.string.scanner_enable_flashlight
+                        },
+                    ),
                 )
             }
 
@@ -320,7 +330,7 @@ private fun CameraControlsBar(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Cameraswitch,
-                    contentDescription = "Switch front or back camera",
+                    contentDescription = stringResource(R.string.scanner_switch_camera),
                 )
             }
         }
@@ -335,6 +345,7 @@ private fun ShutterButton(
 ) {
     val pokeballRed = TcgTheme.colors.pokeballRed
     val bandColor = Color(0xFF1C1B1C)
+    val takePictureDescription = stringResource(R.string.scanner_take_picture)
 
     IconButton(
         onClick = onClick,
@@ -345,7 +356,7 @@ private fun ShutterButton(
             .border(width = 3.dp, color = Color.White, shape = CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
-            .semantics { contentDescription = "Take picture" },
+            .semantics { contentDescription = takePictureDescription },
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -445,13 +456,13 @@ private fun CameraPermissionPrompt(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Camera access needed",
+            text = stringResource(R.string.camera_permission_title),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Allow camera permission to scan Pokémon TCG cards directly from the scanner tab.",
+            text = stringResource(R.string.camera_permission_rationale),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -461,12 +472,12 @@ private fun CameraPermissionPrompt(
             onClick = onRequestPermission,
             modifier = Modifier.semantics(mergeDescendants = true) {},
         ) {
-            Text("Grant Camera Permission")
+            Text(stringResource(R.string.camera_permission_grant))
         }
         if (hasRequestedPermission) {
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(onClick = onOpenAppSettings) {
-                Text("Open App Settings")
+                Text(stringResource(R.string.camera_permission_open_settings))
             }
         }
     }

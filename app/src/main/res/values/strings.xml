@@ -1,3 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TcgScanner</string>
+    <string name="app_name" translatable="false">TcgScanner</string>
+
+    <!-- Navigation & common -->
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_collection">Collection</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_back">Back</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Scanner screen -->
+    <string name="scanner_align_hint">Align Pokémon card inside the frame • Tap to focus</string>
+    <string name="scanner_capture_failed">Failed to capture card photo</string>
+    <string name="scanner_enable_flashlight">Enable flashlight</string>
+    <string name="scanner_disable_flashlight">Disable flashlight</string>
+    <string name="scanner_switch_camera">Switch front or back camera</string>
+    <string name="scanner_take_picture">Take picture</string>
+    <string name="camera_permission_title">Camera access needed</string>
+    <string name="camera_permission_rationale">Allow camera permission to scan Pokémon TCG cards directly from the scanner tab.</string>
+    <string name="camera_permission_grant">Grant Camera Permission</string>
+    <string name="camera_permission_open_settings">Open App Settings</string>
+    <string name="camera_lens_unavailable">Requested camera lens is unavailable on this device.</string>
+    <string name="camera_start_error">Unable to start camera.</string>
+
+    <!-- Captured card preview screen -->
+    <string name="captured_card_title">Captured Card</string>
+    <string name="cd_back_to_scanner">Back to scanner</string>
+    <string name="cd_captured_card_preview">Captured Pokémon card preview</string>
+    <plurals name="scanner_model_ready">
+        <item quantity="one">LiteRT ready (%1$s, %2$d card)</item>
+        <item quantity="other">LiteRT ready (%1$s, %2$d cards)</item>
+    </plurals>
+    <string name="scanner_model_initializing">Initializing LiteRT card recognizer…</string>
+    <string name="action_retake">Retake</string>
+    <string name="action_identify_card">Identify Card</string>
+
+    <!-- Scan result screen -->
+    <string name="scan_result_title">Scan Result</string>
+    <string name="scan_result_loading_model">Loading LiteRT model…</string>
+    <string name="scan_result_matching">Running LiteRT (%1$s) + pHash matching…</string>
+    <string name="scan_result_candidates">Top 5 Candidates</string>
+    <string name="scan_result_candidates_uncertain">Top 5 Candidates (Select the matching card)</string>
+    <string name="action_back_to_preview">Back to Preview</string>
+    <string name="scan_status_recognized">Card Recognized</string>
+    <string name="scan_status_uncertain">Uncertain Match — Check Top 5</string>
+    <string name="scan_status_not_recognized">Not Recognized</string>
+    <string name="scan_result_scores">Confidence: %1$.3f • Margin: %2$.3f • Hybrid: %3$.3f</string>
+    <string name="scan_result_diagnostics">Orientation: %1$d° • Inset: %2$d%% • %3$s (%4$d ms)</string>
+    <string name="action_open_card_details">Open Card Details</string>
+    <string name="candidate_supporting_format">%1$s (%2$s #%3$s) • hybrid %4$.3f (emb %5$.2f, pHash %6$.2f)</string>
+    <string name="card_set_format" translatable="false">%1$s (%2$s • #%3$s)</string>
+    <string name="candidate_rank_format" translatable="false">#%1$d</string>
+
+    <!-- Collection & card detail screens -->
+    <string name="collection_card_title">Card %1$s</string>
+    <string name="collection_card_subtitle">Tap to open card details</string>
+    <string name="card_detail_title">Card Detail</string>
+    <string name="card_detail_id">Card ID: %1$s</string>
+
+    <!-- Settings & about screens -->
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_dialog_title">Choose theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_dialog_title">Choose language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_polish">Polish</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="settings_about_title">About TcgScanner</string>
+    <string name="settings_about_subtitle">Model version &amp; navigation info</string>
+    <string name="about_title">About</string>
+    <string name="about_description">App to scan cards and track your collection.</string>
+
+    <!-- Recognition & model errors -->
+    <string name="error_load_card_database">Failed to load card database</string>
+    <string name="error_load_card_embedder">Failed to load card embedder</string>
+    <string name="error_model_not_loaded">Model is not loaded yet.</string>
+    <string name="error_captured_image_not_found">Captured image file not found.</string>
+    <string name="error_decode_captured_image">Unable to decode captured image.</string>
+    <string name="error_litert_inference">LiteRT inference error</string>
+    <string name="error_card_recognition_failed">Card recognition failed</string>
 </resources>

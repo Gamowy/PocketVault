@@ -37,10 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.utils.loadBitmapFromPath
@@ -66,12 +69,12 @@ fun CapturedCardPreviewScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Captured Card") },
+                title = { Text(stringResource(R.string.captured_card_title)) },
                 navigationIcon = {
                     IconButton(onClick = dropUnlessResumed(block = onRetake)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to scanner",
+                            contentDescription = stringResource(R.string.cd_back_to_scanner),
                         )
                     }
                 },
@@ -104,7 +107,7 @@ fun CapturedCardPreviewScreen(
                     if (loadedBitmap != null) {
                         Image(
                             bitmap = loadedBitmap.asImageBitmap(),
-                            contentDescription = "Captured Pokémon card preview",
+                            contentDescription = stringResource(R.string.cd_captured_card_preview),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Fit,
                         )
@@ -149,9 +152,13 @@ fun CapturedCardPreviewScreen(
                     val scannerError = currentScannerState.error
                     val statusText = when {
                         scannerError != null -> scannerError
-                        currentScannerState.ready ->
-                            "LiteRT ready (${currentScannerState.accelerator.name}, ${currentScannerState.totalIndexedCards} cards)"
-                        else -> "Initializing LiteRT card recognizer..."
+                        currentScannerState.ready -> pluralStringResource(
+                            R.plurals.scanner_model_ready,
+                            currentScannerState.totalIndexedCards,
+                            currentScannerState.accelerator.name,
+                            currentScannerState.totalIndexedCards,
+                        )
+                        else -> stringResource(R.string.scanner_model_initializing)
                     }
                     Text(
                         text = statusText,
@@ -179,7 +186,7 @@ fun CapturedCardPreviewScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Retake")
+                    Text(stringResource(R.string.action_retake))
                 }
 
                 Button(
@@ -193,7 +200,7 @@ fun CapturedCardPreviewScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Identify Card")
+                    Text(stringResource(R.string.action_identify_card))
                 }
             }
         }

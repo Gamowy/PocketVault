@@ -6,6 +6,7 @@ import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.repositories.CardIndexData
+import com.app.tcgscanner.utils.CardImageProcessor
 import java.lang.Long.bitCount
 
 /**

@@ -18,10 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.app.tcgscanner.models.AppLanguage
+import com.app.tcgscanner.models.ThemeMode
+import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.navigation.AboutRoute
 import com.app.tcgscanner.ui.navigation.CapturedCardPreviewRoute
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
@@ -39,7 +43,10 @@ import com.google.ai.edge.litert.Accelerator
 
 @Composable
 fun TcgScannerApp(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    userPreferences: UserPreferences = UserPreferences(),
+    onThemeModeSelected: (ThemeMode) -> Unit = {},
+    onAppLanguageSelected: (AppLanguage) -> Unit = {},
 ) {
     val scannerViewModel: CardScannerViewModel = viewModel()
 
@@ -79,6 +86,9 @@ fun TcgScannerApp(
             onBack = { navigator.goBack() }
         )
         settingsSection(
+            userPreferences = userPreferences,
+            onThemeModeSelected = onThemeModeSelected,
+            onAppLanguageSelected = onAppLanguageSelected,
             onAboutClick = { navigator.navigate(AboutRoute) },
             onBack = { navigator.goBack() }
         )
@@ -98,6 +108,7 @@ fun TcgScannerApp(
                 NavigationBar {
                     TOP_LEVEL_DESTINATIONS.forEach { destination ->
                         val isSelected = destination.route == navigationState.topLevelRoute
+                        val label = stringResource(destination.labelResId)
                         NavigationBarItem(
                             selected = isSelected,
                             onClick = { navigator.navigate(destination.route) },
@@ -108,10 +119,10 @@ fun TcgScannerApp(
                                     } else {
                                         destination.unselectedIcon
                                     },
-                                    contentDescription = destination.label
+                                    contentDescription = label
                                 )
                             },
-                            label = { Text(destination.label) }
+                            label = { Text(label) }
                         )
                     }
                 }

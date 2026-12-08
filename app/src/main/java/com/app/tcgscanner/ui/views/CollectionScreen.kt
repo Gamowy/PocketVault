@@ -24,12 +24,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.CollectionRoute
@@ -85,7 +87,7 @@ fun CollectionScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Collection") }
+                title = { Text(stringResource(R.string.nav_collection)) }
             )
         }
     ) { innerPadding ->
@@ -104,8 +106,8 @@ fun CollectionScreen(
                         .clickable(onClick = dropUnlessResumed { onCardClick(cardId) })
                 ) {
                     ListItem(
-                        headlineContent = { Text("Card $cardId") },
-                        supportingContent = { Text("Tap to open card details") }
+                        headlineContent = { Text(stringResource(R.string.collection_card_title, cardId)) },
+                        supportingContent = { Text(stringResource(R.string.collection_card_subtitle)) }
                     )
                 }
             }
@@ -125,12 +127,12 @@ fun CardDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(cardMeta?.name ?: "Card Detail") },
+                title = { Text(cardMeta?.name ?: stringResource(R.string.card_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.cd_back)
                         )
                     }
                 }
@@ -145,18 +147,23 @@ fun CardDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = cardMeta?.name ?: "Card ID: $cardId",
+                text = cardMeta?.name ?: stringResource(R.string.card_detail_id, cardId),
                 style = MaterialTheme.typography.headlineSmall
             )
             if (cardMeta != null) {
                 Text(
-                    text = "${cardMeta.set_name} (${cardMeta.set_id} • #${cardMeta.localId})",
+                    text = stringResource(
+                        R.string.card_set_format,
+                        cardMeta.set_name,
+                        cardMeta.set_id,
+                        cardMeta.localId
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             Text(
-                text = "Card ID: $cardId",
+                text = stringResource(R.string.card_detail_id, cardId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

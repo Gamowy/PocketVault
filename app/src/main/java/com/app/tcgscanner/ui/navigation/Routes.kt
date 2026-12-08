@@ -1,5 +1,6 @@
 package com.app.tcgscanner.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
+import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.components.PokedexIcons
 import kotlinx.serialization.Serializable
 
@@ -39,7 +41,7 @@ data object AboutRoute : NavKey
 
 data class TopLevelDestination(
     val route: NavKey,
-    val label: String,
+    @StringRes val labelResId: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
@@ -47,19 +49,19 @@ data class TopLevelDestination(
 val TOP_LEVEL_DESTINATIONS: List<TopLevelDestination> = listOf(
     TopLevelDestination(
         route = ScannerRoute,
-        label = "Scanner",
+        labelResId = R.string.nav_scanner,
         selectedIcon = Icons.Filled.QrCodeScanner,
         unselectedIcon = Icons.Outlined.QrCodeScanner
     ),
     TopLevelDestination(
         route = CollectionRoute,
-        label = "Collection",
+        labelResId = R.string.nav_collection,
         selectedIcon = PokedexIcons.Filled,
         unselectedIcon = PokedexIcons.Outlined
     ),
     TopLevelDestination(
         route = SettingsRoute,
-        label = "Settings",
+        labelResId = R.string.nav_settings,
         selectedIcon = Icons.Filled.Settings,
         unselectedIcon = Icons.Outlined.Settings
     )

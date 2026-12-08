@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation & common -->
+    <string name="nav_scanner">Skaner</string>
+    <string name="nav_collection">Kolekcja</string>
+    <string name="nav_settings">Ustawienia</string>
+    <string name="cd_back">Wstecz</string>
+    <string name="action_retry">Spróbuj ponownie</string>
+
+    <!-- Scanner screen -->
+    <string name="scanner_align_hint">Umieść kartę Pokémon w ramce • Dotknij, aby ustawić ostrość</string>
+    <string name="scanner_capture_failed">Nie udało się zrobić zdjęcia karty</string>
+    <string name="scanner_enable_flashlight">Włącz latarkę</string>
+    <string name="scanner_disable_flashlight">Wyłącz latarkę</string>
+    <string name="scanner_switch_camera">Przełącz przedni lub tylny aparat</string>
+    <string name="scanner_take_picture">Zrób zdjęcie</string>
+    <string name="camera_permission_title">Wymagany dostęp do aparatu</string>
+    <string name="camera_permission_rationale">Zezwól na dostęp do aparatu, aby skanować karty Pokémon TCG bezpośrednio z zakładki skanera.</string>
+    <string name="camera_permission_grant">Przyznaj dostęp do aparatu</string>
+    <string name="camera_permission_open_settings">Otwórz ustawienia aplikacji</string>
+    <string name="camera_lens_unavailable">Wybrany obiektyw aparatu jest niedostępny na tym urządzeniu.</string>
+    <string name="camera_start_error">Nie można uruchomić aparatu.</string>
+
+    <!-- Captured card preview screen -->
+    <string name="captured_card_title">Zeskanowana karta</string>
+    <string name="cd_back_to_scanner">Wróć do skanera</string>
+    <string name="cd_captured_card_preview">Podgląd sfotografowanej karty Pokémon</string>
+    <plurals name="scanner_model_ready">
+        <item quantity="one">LiteRT gotowe (%1$s, %2$d karta)</item>
+        <item quantity="few">LiteRT gotowe (%1$s, %2$d karty)</item>
+        <item quantity="many">LiteRT gotowe (%1$s, %2$d kart)</item>
+        <item quantity="other">LiteRT gotowe (%1$s, %2$d karty)</item>
+    </plurals>
+    <string name="scanner_model_initializing">Inicjalizowanie rozpoznawania kart LiteRT…</string>
+    <string name="action_retake">Powtórz</string>
+    <string name="action_identify_card">Rozpoznaj kartę</string>
+
+    <!-- Scan result screen -->
+    <string name="scan_result_title">Wynik skanowania</string>
+    <string name="scan_result_loading_model">Ładowanie modelu LiteRT…</string>
+    <string name="scan_result_matching">Dopasowywanie LiteRT (%1$s) + pHash…</string>
+    <string name="scan_result_candidates">Top 5 dopasowań</string>
+    <string name="scan_result_candidates_uncertain">Top 5 dopasowań (wybierz pasującą kartę)</string>
+    <string name="action_back_to_preview">Wróć do podglądu</string>
+    <string name="scan_status_recognized">Karta rozpoznana</string>
+    <string name="scan_status_uncertain">Niepewne dopasowanie — sprawdź Top 5</string>
+    <string name="scan_status_not_recognized">Nie rozpoznano</string>
+    <string name="scan_result_scores">Pewność: %1$.3f • Margines: %2$.3f • Hybryda: %3$.3f</string>
+    <string name="scan_result_diagnostics">Orientacja: %1$d° • Margines kadru: %2$d%% • %3$s (%4$d ms)</string>
+    <string name="action_open_card_details">Otwórz szczegóły karty</string>
+    <string name="candidate_supporting_format">%1$s (%2$s #%3$s) • hybryda %4$.3f (emb %5$.2f, pHash %6$.2f)</string>
+
+    <!-- Collection & card detail screens -->
+    <string name="collection_card_title">Karta %1$s</string>
+    <string name="collection_card_subtitle">Dotknij, aby otworzyć szczegóły karty</string>
+    <string name="card_detail_title">Szczegóły karty</string>
+    <string name="card_detail_id">ID karty: %1$s</string>
+
+    <!-- Settings & about screens -->
+    <string name="settings_theme_title">Motyw</string>
+    <string name="settings_theme_dialog_title">Wybierz motyw</string>
+    <string name="settings_theme_system">Domyślny systemu</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_language_title">Język</string>
+    <string name="settings_language_dialog_title">Wybierz język</string>
+    <string name="settings_language_system">Domyślny systemu</string>
+    <string name="settings_language_english">Angielski</string>
+    <string name="settings_language_polish">Polski</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="settings_about_title">O aplikacji TcgScanner</string>
+    <string name="settings_about_subtitle">Wersja modelu i informacje o nawigacji</string>
+    <string name="about_title">O aplikacji</string>
+    <string name="about_description">Aplikacja do skanowania kart i śledzenia kolekcji</string>
+
+    <!-- Recognition & model errors -->
+    <string name="error_load_card_database">Nie udało się załadować bazy kart</string>
+    <string name="error_load_card_embedder">Nie udało się załadować modelu rozpoznawania kart</string>
+    <string name="error_model_not_loaded">Model nie został jeszcze załadowany.</string>
+    <string name="error_captured_image_not_found">Nie znaleziono pliku ze zdjęciem.</string>
+    <string name="error_decode_captured_image">Nie udało się zdekodować zdjęcia.</string>
+    <string name="error_litert_inference">Błąd wnioskowania LiteRT</string>
+    <string name="error_card_recognition_failed">Nie udało się rozpoznać karty</string>
+</resources>

@@ -38,16 +38,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.viewmodels.CardScannerUiState
 import kotlinx.coroutines.flow.StateFlow
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,12 +69,12 @@ fun ScanResultScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Scan Result") },
+                title = { Text(stringResource(R.string.scan_result_title)) },
                 navigationIcon = {
                     IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                         )
                     }
                 },
@@ -96,9 +97,12 @@ fun ScanResultScreen(
                         CircularProgressIndicator()
                         Text(
                             text = if (currentScannerState.isLoadingModel) {
-                                "Loading LiteRT model..."
+                                stringResource(R.string.scan_result_loading_model)
                             } else {
-                                "Running LiteRT (${currentScannerState.accelerator.name}) + pHash matching..."
+                                stringResource(
+                                    R.string.scan_result_matching,
+                                    currentScannerState.accelerator.name,
+                                )
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,7 +127,7 @@ fun ScanResultScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = { onIdentifyRequested(imagePath) }) {
-                        Text("Retry")
+                        Text(stringResource(R.string.action_retry))
                     }
                 }
             }
@@ -175,11 +179,13 @@ private fun ScanResultContent(
 
         item {
             Text(
-                text = if (result.status == RecognitionStatus.UNCERTAIN) {
-                    "Top 5 Candidates (Select the matching card)"
-                } else {
-                    "Top 5 Candidates"
-                },
+                text = stringResource(
+                    if (result.status == RecognitionStatus.UNCERTAIN) {
+                        R.string.scan_result_candidates_uncertain
+                    } else {
+                        R.string.scan_result_candidates
+                    },
+                ),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -203,7 +209,7 @@ private fun ScanResultContent(
                 onClick = dropUnlessResumed(block = onBack),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Back to Preview")
+                Text(stringResource(R.string.action_back_to_preview))
             }
         }
     }
@@ -211,19 +217,19 @@ private fun ScanResultContent(
 
 @Composable
 private fun StatusBanner(status: RecognitionStatus) {
-    val (label, tint, icon) = when (status) {
+    val (labelResId, tint, icon) = when (status) {
         RecognitionStatus.RECOGNIZED -> Triple(
-            "Card Recognized",
+            R.string.scan_status_recognized,
             TcgTheme.colors.scanSuccess,
             Icons.Filled.CheckCircle,
         )
         RecognitionStatus.UNCERTAIN -> Triple(
-            "Uncertain Match — Check Top 5",
+            R.string.scan_status_uncertain,
             TcgTheme.colors.scanWarning,
             Icons.AutoMirrored.Filled.HelpOutline,
         )
         RecognitionStatus.NOT_RECOGNIZED -> Triple(
-            "Not Recognized",
+            R.string.scan_status_not_recognized,
             MaterialTheme.colorScheme.error,
             Icons.Filled.WarningAmber,
         )
@@ -247,7 +253,7 @@ private fun StatusBanner(status: RecognitionStatus) {
                 modifier = Modifier.size(22.dp),
             )
             Text(
-                text = label,
+                text = stringResource(labelResId),
                 style = MaterialTheme.typography.titleSmall,
                 color = tint,
             )
@@ -277,14 +283,18 @@ private fun TopMatchCard(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "${match.card.set_name} (${match.card.set_id} • #${match.card.localId})",
+                text = stringResource(
+                    R.string.card_set_format,
+                    match.card.set_name,
+                    match.card.set_id,
+                    match.card.localId,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = String.format(
-                    Locale.US,
-                    "Confidence: %.3f • Margin: %.3f • Hybrid: %.3f",
+                text = stringResource(
+                    R.string.scan_result_scores,
                     result.confidence,
                     result.margin,
                     match.hybridScore,
@@ -293,7 +303,13 @@ private fun TopMatchCard(
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = "Orientation: ${result.rotationDegrees}° • Inset: ${(result.bestInset * 100).toInt()}% • $acceleratorName (${result.inferenceTimeMs} ms)",
+                text = stringResource(
+                    R.string.scan_result_diagnostics,
+                    result.rotationDegrees,
+                    (result.bestInset * 100).toInt(),
+                    acceleratorName,
+                    result.inferenceTimeMs,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -302,7 +318,7 @@ private fun TopMatchCard(
                 onClick = dropUnlessResumed(block = onOpenDetail),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Open Card Details")
+                Text(stringResource(R.string.action_open_card_details))
             }
         }
     }
@@ -322,7 +338,7 @@ private fun CandidateRow(
         ListItem(
             leadingContent = {
                 Text(
-                    text = "#$rank",
+                    text = stringResource(R.string.candidate_rank_format, rank),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -330,9 +346,8 @@ private fun CandidateRow(
             headlineContent = { Text(match.card.name) },
             supportingContent = {
                 Text(
-                    String.format(
-                        Locale.US,
-                        "%s (%s #%s) • hybrid %.3f (emb %.2f, pHash %.2f)",
+                    stringResource(
+                        R.string.candidate_supporting_format,
                         match.card.set_name,
                         match.card.set_id,
                         match.card.localId,
