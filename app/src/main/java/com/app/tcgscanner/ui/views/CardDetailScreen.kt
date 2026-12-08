@@ -3,12 +3,14 @@ package com.app.tcgscanner.ui.views
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,17 +29,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +78,8 @@ import coil3.compose.SubcomposeAsyncImageContent
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.app.tcgscanner.R
+import com.app.tcgscanner.db.CollectionCardEntity
+import com.app.tcgscanner.models.CardCondition
 import com.app.tcgscanner.models.CardDetailInfo
 import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMarketPriceVariant
@@ -83,6 +104,8 @@ import com.app.tcgscanner.ui.theme.PokemonEnergyColors
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.viewmodels.CardImageState
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -95,13 +118,41 @@ fun CardDetailScreen(
     pricingState: CardPricingState? = null,
     detailsState: CardDetailsState? = null,
     defaultPricingProvider: PricingProvider = PricingProvider.CARDMARKET,
+    showAddToCollection: Boolean = false,
+    onAddToCollection: (() -> Unit)? = null,
+    collectionEntry: CollectionCardEntity? = null,
+    onUpdateCondition: ((CardCondition) -> Unit)? = null,
+    onRemoveFromCollection: (() -> Unit)? = null,
 ) {
     val details = (detailsState as? CardDetailsState.Loaded)?.details
-    val displayName = details?.name ?: cardMeta?.name ?: stringResource(R.string.card_detail_title)
-    val displaySetName = details?.set?.name ?: cardMeta?.set_name
-    val displaySetCode = (details?.set?.id ?: cardMeta?.set_id ?: cardId.substringBefore("-"))
-        .uppercase(Locale.ROOT)
-    val displayLocalId = details?.localId ?: cardMeta?.localId
+    val displayName = details?.name
+        ?: collectionEntry?.name
+        ?: cardMeta?.name
+        ?: stringResource(R.string.card_detail_title)
+    val displaySetName = details?.set?.name ?: collectionEntry?.setName ?: cardMeta?.set_name
+    val displaySetCode = (
+        details?.set?.id
+            ?: collectionEntry?.setId?.takeIf { it.isNotBlank() }
+            ?: cardMeta?.set_id
+            ?: cardId.substringBefore("-")
+        ).uppercase(Locale.ROOT)
+    val displayLocalId = details?.localId ?: collectionEntry?.localId ?: cardMeta?.localId
+    val savedCollectionImage = if (
+        collectionEntry?.imageHighUrl != null && collectionEntry.imageLowUrl != null
+    ) {
+        CardImageState.Loaded(
+            highResUrl = collectionEntry.imageHighUrl,
+            lowResUrl = collectionEntry.imageLowUrl,
+        )
+    } else {
+        null
+    }
+    val resolvedImageState = (imageState as? CardImageState.Loaded)
+        ?: savedCollectionImage
+        ?: imageState
+        ?: CardImageState.Loading
+
+    var showRemoveConfirmDialog by remember { mutableStateOf(false) }
 
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
@@ -113,29 +164,89 @@ fun CardDetailScreen(
                 subtitle = displaySetName,
                 onBack = dropUnlessResumed(block = onBack),
                 trailing = {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            details?.set?.symbolUrl?.let { symbolUrl ->
-                                SetSymbolImage(
-                                    symbolUrl = symbolUrl,
-                                    setName = details.set.name,
-                                    size = 16.dp,
+                    when {
+                        showAddToCollection && onAddToCollection != null -> {
+                            Button(
+                                onClick = dropUnlessResumed(block = onAddToCollection),
+                                shape = RoundedCornerShape(999.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = TcgTheme.colors.pokeballRed,
+                                    contentColor = Color.White,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.height(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = stringResource(R.string.action_add_to_collection),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.action_add_short),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
-                            Text(
-                                text = displaySetCode,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                        }
+
+                        collectionEntry != null && onRemoveFromCollection != null -> {
+                            Surface(
+                                onClick = { showRemoveConfirmDialog = true },
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = stringResource(R.string.action_remove_from_collection),
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.action_remove_short),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                            }
+                        }
+
+                        else -> {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    details?.set?.symbolUrl?.let { symbolUrl ->
+                                        SetSymbolImage(
+                                            symbolUrl = symbolUrl,
+                                            setName = details.set.name,
+                                            size = 16.dp,
+                                        )
+                                    }
+                                    Text(
+                                        text = displaySetCode,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -174,8 +285,8 @@ fun CardDetailScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         TcgCardArtwork(
-                            cardName = details?.name ?: cardMeta?.name ?: cardId,
-                            imageState = imageState ?: CardImageState.Loading,
+                            cardName = details?.name ?: collectionEntry?.name ?: cardMeta?.name ?: cardId,
+                            imageState = resolvedImageState,
                             useHighRes = true,
                             cornerRadius = 16.dp,
                             modifier = Modifier
@@ -191,10 +302,20 @@ fun CardDetailScreen(
                     }
                 }
 
+                // Collection Entry Card (Added datetime + Condition dropdown)
+                if (collectionEntry != null && onUpdateCondition != null) {
+                    CollectionEntryCard(
+                        entry = collectionEntry,
+                        onConditionSelected = onUpdateCondition,
+                    )
+                }
+
                 // Collector Metadata & Pokémon Attributes Card
                 CardAttributesCard(
                     cardId = cardId,
-                    displayName = details?.name ?: cardMeta?.name
+                    displayName = details?.name
+                        ?: collectionEntry?.name
+                        ?: cardMeta?.name
                         ?: stringResource(R.string.collection_card_title, cardId),
                     localId = displayLocalId,
                     officialSetCount = details?.set?.officialCount,
@@ -203,13 +324,17 @@ fun CardDetailScreen(
                 )
 
                 // Set Info Card (Name, Code, Logo, Symbol)
-                if (details?.set != null || cardMeta != null) {
-                    CardSetShowcaseCard(
-                        setInfo = details?.set ?: CardSetInfo(
-                            id = cardMeta!!.set_id,
-                            name = cardMeta.set_name,
-                        ),
+                val fallbackSet = when {
+                    details?.set != null -> details.set
+                    cardMeta != null -> CardSetInfo(id = cardMeta.set_id, name = cardMeta.set_name)
+                    collectionEntry != null && collectionEntry.setId.isNotBlank() -> CardSetInfo(
+                        id = collectionEntry.setId,
+                        name = collectionEntry.setName,
                     )
+                    else -> null
+                }
+                if (fallbackSet != null) {
+                    CardSetShowcaseCard(setInfo = fallbackSet)
                 }
 
                 // Pricing Cards (User's default provider shown above the other)
@@ -240,6 +365,242 @@ fun CardDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+    }
+
+    if (showRemoveConfirmDialog && onRemoveFromCollection != null) {
+        AlertDialog(
+            onDismissRequest = { showRemoveConfirmDialog = false },
+            title = {
+                Text(text = stringResource(R.string.collection_remove_dialog_title))
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.collection_remove_dialog_message,
+                        displayName,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRemoveConfirmDialog = false
+                        onRemoveFromCollection()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text(text = stringResource(R.string.action_remove_short))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveConfirmDialog = false }) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CollectionEntryCard(
+    entry: CollectionCardEntity,
+    onConditionSelected: (CardCondition) -> Unit,
+) {
+    val currentCondition = entry.parsedCondition
+    val conditionColor = cardConditionColor(currentCondition)
+    var dropdownExpanded by remember { mutableStateOf(false) }
+    val formattedAddedAt = remember(entry.addedAtMs) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
+            .format(Date(entry.addedAtMs))
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, conditionColor.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(conditionColor.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Inventory2,
+                            contentDescription = null,
+                            tint = conditionColor,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.collection_entry_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = conditionColor.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, conditionColor.copy(alpha = 0.5f)),
+                ) {
+                    Text(
+                        text = currentCondition.shortCode,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = conditionColor,
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            SpecRow(
+                label = stringResource(R.string.collection_entry_added_label),
+                value = formattedAddedAt,
+                icon = Icons.Outlined.Schedule,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Verified,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.collection_entry_condition_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Box {
+                    Surface(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { dropdownExpanded = true },
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, conditionColor.copy(alpha = 0.55f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(currentCondition.labelResId),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = dropdownExpanded,
+                        onDismissRequest = { dropdownExpanded = false },
+                    ) {
+                        CardCondition.entries.forEach { option ->
+                            val optionColor = cardConditionColor(option)
+                            val selected = option == currentCondition
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = optionColor.copy(alpha = 0.16f),
+                                            border = BorderStroke(1.dp, optionColor.copy(alpha = 0.45f)),
+                                        ) {
+                                            Text(
+                                                text = option.shortCode,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = optionColor,
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(option.labelResId),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                    }
+                                },
+                                trailingIcon = if (selected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = null,
+                                            tint = optionColor,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    dropdownExpanded = false
+                                    if (!selected) {
+                                        onConditionSelected(option)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun cardConditionColor(condition: CardCondition): Color {
+    return when (condition) {
+        CardCondition.MINT -> TcgTheme.colors.holoAccent
+        CardCondition.NEAR_MINT -> TcgTheme.colors.scanSuccess
+        CardCondition.LIGHTLY_PLAYED -> TcgTheme.colors.tcgGold
+        CardCondition.MODERATELY_PLAYED -> TcgTheme.colors.scanWarning
+        CardCondition.HEAVILY_PLAYED -> Color(0xFFEA580C)
+        CardCondition.DAMAGED -> MaterialTheme.colorScheme.error
     }
 }
 

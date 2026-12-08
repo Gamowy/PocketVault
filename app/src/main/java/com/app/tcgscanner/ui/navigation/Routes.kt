@@ -25,7 +25,9 @@ data object CollectionRoute : NavKey
 
 @Serializable
 data class CardDetailRoute(
-    val cardId: String
+    val cardId: String,
+    val fromScan: Boolean = false,
+    val collectionEntryId: Long? = null,
 ) : NavKey
 
 @Serializable

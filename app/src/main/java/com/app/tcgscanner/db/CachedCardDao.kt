@@ -28,6 +28,9 @@ interface CachedCardDao {
             ORDER BY fetchedAtMs DESC
             LIMIT :maxEntries
         )
+        AND cardId NOT IN (
+            SELECT cardId FROM collection_cards
+        )
         """,
     )
     suspend fun pruneToLimit(maxEntries: Int)

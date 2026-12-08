@@ -39,6 +39,10 @@
     <string name="scan_result_diag_orientation" translatable="false">%1$d°</string>
     <string name="scan_result_diag_inset" translatable="false">%1$d%%</string>
     <string name="scan_result_diag_perf" translatable="false">%1$s • %2$d ms</string>
+    <string name="action_add_to_collection">Add to Collection</string>
+    <string name="action_add_short">Add</string>
+    <string name="action_remove_short">Remove</string>
+    <string name="action_remove_from_collection">Remove from Collection</string>
     <string name="action_open_card_details">Open Card Details</string>
     <string name="cd_card_image">Image of %1$s</string>
     <string name="scan_result_image_unavailable">Card image unavailable</string>
@@ -51,7 +55,50 @@
     <string name="collection_card_title">Card %1$s</string>
     <string name="collection_card_subtitle">Tap to open card details</string>
     <string name="collection_count_format">%1$d cards</string>
+    <string name="collection_count_single">1 card</string>
+    <string name="collection_count_filtered_format" translatable="false">%1$d / %2$d</string>
     <string name="collection_binder_subtitle">Pokémon TCG Vault</string>
+    <string name="collection_search_placeholder">Search name, set, or #number…</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="collection_sort_newest">Date added (newest)</string>
+    <string name="collection_sort_newest_short">Newest</string>
+    <string name="collection_sort_oldest">Date added (oldest)</string>
+    <string name="collection_sort_oldest_short">Oldest</string>
+    <string name="collection_sort_name_asc">Name (A–Z)</string>
+    <string name="collection_sort_name_asc_short">A–Z</string>
+    <string name="collection_sort_name_desc">Name (Z–A)</string>
+    <string name="collection_sort_name_desc_short">Z–A</string>
+    <string name="collection_sort_price_desc">Price (high to low)</string>
+    <string name="collection_sort_price_desc_short">Price ↓</string>
+    <string name="collection_sort_price_asc">Price (low to high)</string>
+    <string name="collection_sort_price_asc_short">Price ↑</string>
+    <string name="collection_sort_condition_best">Condition (best first)</string>
+    <string name="collection_sort_condition_best_short">Condition</string>
+    <string name="collection_filter_condition">Condition</string>
+    <string name="collection_filter_condition_count">Condition (%1$d)</string>
+    <string name="collection_filter_all_conditions">All conditions</string>
+    <string name="collection_filter_set">Set</string>
+    <string name="collection_filter_all_sets">All sets</string>
+    <string name="collection_filter_reset">Reset</string>
+    <string name="collection_no_matches_title">No matching cards</string>
+    <string name="collection_no_matches_subtitle">Try adjusting your search or clearing the active filters.</string>
+    <string name="collection_clear_filters_action">Clear Filters</string>
+    <string name="collection_empty_title">Your collection is empty</string>
+    <string name="collection_empty_subtitle">Scan a Pokémon card and add it to start building your vault.</string>
+    <string name="collection_empty_action">Scan a Card</string>
+    <string name="collection_added_snackbar">Added %1$s to collection</string>
+    <string name="collection_removed_snackbar">Removed %1$s from collection</string>
+    <string name="collection_entry_section_title">In Your Collection</string>
+    <string name="collection_entry_added_label">Added</string>
+    <string name="collection_entry_condition_label">Condition</string>
+    <string name="collection_remove_dialog_title">Remove card?</string>
+    <string name="collection_remove_dialog_message">Remove %1$s from your collection?</string>
+    <string name="card_condition_mint">Mint</string>
+    <string name="card_condition_near_mint">Near Mint</string>
+    <string name="card_condition_lightly_played">Lightly Played</string>
+    <string name="card_condition_moderately_played">Moderately Played</string>
+    <string name="card_condition_heavily_played">Heavily Played</string>
+    <string name="card_condition_damaged">Damaged</string>
     <string name="card_detail_title">Card Detail</string>
     <string name="card_detail_id">Card ID: %1$s</string>
     <string name="card_detail_set_label">Set</string>
@@ -121,13 +168,20 @@
     <string name="settings_cache_empty">Empty</string>
     <string name="settings_cache_clear_action">Clear cache &amp; update prices</string>
     <string name="settings_cache_cleared_message">Cache cleared — prices will refresh on next view</string>
+    <string name="settings_collection_title">Saved collection</string>
+    <string name="settings_collection_subtitle">Permanently remove all saved cards from your collection</string>
+    <string name="settings_collection_wipe_action">Wipe entire collection</string>
+    <string name="settings_collection_wipe_dialog_title">Wipe entire collection?</string>
+    <string name="settings_collection_wipe_dialog_message">This will permanently delete all %1$d cards from your collection. This action cannot be undone.</string>
+    <string name="settings_collection_wipe_confirm">Wipe all</string>
+    <string name="settings_collection_wiped_message">Collection wiped</string>
     <string name="action_cancel">Cancel</string>
     <string name="settings_about_title">About TcgScanner</string>
     <string name="settings_about_subtitle">Info about app</string>
     <string name="about_title">About</string>
     <string name="about_description">App to scan cards and track your collection.</string>
     <string name="about_feature_ai">On-device LiteRT Model</string>
-    <string name="about_feature_database">Card data and artwork from TCGdex</string>
+    <string name="about_feature_database">Card Data &amp; Artwork From TCGdex</string>
     <string name="about_feature_pricing">Card Prices from CardMarket &amp; TCGPlayer</string>
     <string name="about_feature_offline">Fast Card Scan</string>
 

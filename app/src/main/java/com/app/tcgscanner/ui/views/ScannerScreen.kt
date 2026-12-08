@@ -110,6 +110,7 @@ fun EntryProviderScope<NavKey>.scannerSection(
     onPhotoCaptured: (imagePath: String) -> Unit,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onLoadCardsDetails: (cardIds: List<String>) -> Unit,
+    onAddToCollection: (cardId: String) -> Unit,
     onOpenCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -126,6 +127,7 @@ fun EntryProviderScope<NavKey>.scannerSection(
             pricingProvider = userPreferences.value.pricingProvider,
             onIdentifyRequested = onIdentifyRequested,
             onLoadCardsDetails = onLoadCardsDetails,
+            onAddToCollection = onAddToCollection,
             onViewCardDetail = onOpenCardDetail,
             onBack = onBack,
         )

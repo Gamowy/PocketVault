@@ -38,4 +38,14 @@ class Navigator(val state: NavigationState) {
             currentStack.removeLastOrNull()
         }
     }
+
+    fun returnToScanner() {
+        state.topLevelRoute = ScannerRoute
+        val scannerStack = state.backStacks[ScannerRoute]
+        if (scannerStack != null) {
+            while (scannerStack.size > 1) {
+                scannerStack.removeLastOrNull()
+            }
+        }
+    }
 }

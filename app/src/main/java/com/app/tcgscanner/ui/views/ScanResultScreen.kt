@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.WarningAmber
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +99,7 @@ fun ScanResultScreen(
     pricingProvider: PricingProvider,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onLoadCardsDetails: (cardIds: List<String>) -> Unit,
+    onAddToCollection: (cardId: String) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -166,6 +169,7 @@ fun ScanResultScreen(
                         cardImages = currentScannerState.cardImages,
                         cardPricing = currentScannerState.cardPricing,
                         pricingProvider = pricingProvider,
+                        onAddToCollection = onAddToCollection,
                         onViewCardDetail = onViewCardDetail,
                         onBack = onBack,
                         modifier = Modifier
@@ -321,6 +325,7 @@ private fun ScanResultContent(
     cardImages: Map<String, CardImageState>,
     cardPricing: Map<String, CardPricingState>,
     pricingProvider: PricingProvider,
+    onAddToCollection: (cardId: String) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -345,6 +350,7 @@ private fun ScanResultContent(
                     imageState = cardImages[topMatch.card.id],
                     pricingState = cardPricing[topMatch.card.id],
                     pricingProvider = pricingProvider,
+                    onAddToCollection = { onAddToCollection(topMatch.card.id) },
                     onOpenDetail = { onViewCardDetail(topMatch.card.id) },
                 )
             }
@@ -479,6 +485,7 @@ private fun TopMatchCard(
     imageState: CardImageState?,
     pricingState: CardPricingState?,
     pricingProvider: PricingProvider,
+    onAddToCollection: () -> Unit,
     onOpenDetail: () -> Unit,
 ) {
     val confidencePercent = CardRecognizer.confidenceToPercent(result.confidence)
@@ -653,12 +660,31 @@ private fun TopMatchCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Button(
-                    onClick = dropUnlessResumed(block = onOpenDetail),
+                    onClick = dropUnlessResumed(block = onAddToCollection),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TcgTheme.colors.pokeballRed,
                         contentColor = Color.White,
                     ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_add_to_collection),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = dropUnlessResumed(block = onOpenDetail),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

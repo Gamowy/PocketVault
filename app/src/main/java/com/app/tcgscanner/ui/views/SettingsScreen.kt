@@ -32,12 +32,15 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,11 +48,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,22 +92,27 @@ import kotlinx.coroutines.launch
 fun EntryProviderScope<NavKey>.settingsSection(
     userPreferences: State<UserPreferences>,
     cachedCardCount: StateFlow<Int>,
+    collectionCardCount: StateFlow<Int>,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
     onPricingProviderSelected: (PricingProvider) -> Unit,
     onClearCardCache: () -> Unit,
+    onWipeCollection: () -> Unit,
     onAboutClick: () -> Unit,
     onBack: () -> Unit,
 ) {
     entry<SettingsRoute> {
         val currentCachedCount by cachedCardCount.collectAsStateWithLifecycle()
+        val currentCollectionCount by collectionCardCount.collectAsStateWithLifecycle()
         SettingsScreen(
             userPreferences = userPreferences.value,
             cachedCardCount = currentCachedCount,
+            collectionCardCount = currentCollectionCount,
             onThemeModeSelected = onThemeModeSelected,
             onAppLanguageSelected = onAppLanguageSelected,
             onPricingProviderSelected = onPricingProviderSelected,
             onClearCardCache = onClearCardCache,
+            onWipeCollection = onWipeCollection,
             onAboutClick = onAboutClick,
         )
     }
@@ -117,16 +128,20 @@ fun EntryProviderScope<NavKey>.settingsSection(
 fun SettingsScreen(
     userPreferences: UserPreferences,
     cachedCardCount: Int,
+    collectionCardCount: Int,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
     onPricingProviderSelected: (PricingProvider) -> Unit,
     onClearCardCache: () -> Unit,
+    onWipeCollection: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val cacheClearedMessage = stringResource(R.string.settings_cache_cleared_message)
+    val collectionWipedMessage = stringResource(R.string.settings_collection_wiped_message)
+    var showWipeConfirmDialog by remember { mutableStateOf(false) }
 
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
@@ -390,6 +405,104 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    // Saved Collection Wipe Card
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.35f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteForever,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_collection_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (collectionCardCount > 0) {
+                                        MaterialTheme.colorScheme.errorContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                ) {
+                                    Text(
+                                        text = when (collectionCardCount) {
+                                            0 -> stringResource(R.string.settings_cache_empty)
+                                            1 -> stringResource(R.string.collection_count_single)
+                                            else -> stringResource(
+                                                R.string.collection_count_format,
+                                                collectionCardCount,
+                                            )
+                                        },
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (collectionCardCount > 0) {
+                                            MaterialTheme.colorScheme.onErrorContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(R.string.settings_collection_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            FilledTonalButton(
+                                onClick = { showWipeConfirmDialog = true },
+                                enabled = collectionCardCount > 0,
+                                shape = MaterialTheme.shapes.large,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteForever,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_collection_wipe_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Application / About Section
@@ -452,6 +565,45 @@ fun SettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
+    }
+
+    if (showWipeConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showWipeConfirmDialog = false },
+            title = {
+                Text(text = stringResource(R.string.settings_collection_wipe_dialog_title))
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.settings_collection_wipe_dialog_message,
+                        collectionCardCount,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showWipeConfirmDialog = false
+                        onWipeCollection()
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(collectionWipedMessage)
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text(text = stringResource(R.string.settings_collection_wipe_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWipeConfirmDialog = false }) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -933,10 +1085,12 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             userPreferences = UserPreferences(),
             cachedCardCount = 12,
+            collectionCardCount = 8,
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
             onPricingProviderSelected = {},
             onClearCardCache = {},
+            onWipeCollection = {},
             onAboutClick = {},
         )
     }
@@ -953,10 +1107,12 @@ private fun SettingsScreenDarkPreview() {
                 pricingProvider = PricingProvider.TCGPLAYER,
             ),
             cachedCardCount = 42,
+            collectionCardCount = 24,
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
             onPricingProviderSelected = {},
             onClearCardCache = {},
+            onWipeCollection = {},
             onAboutClick = {},
         )
     }
