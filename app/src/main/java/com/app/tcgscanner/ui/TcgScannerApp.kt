@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,6 +60,10 @@ fun TcgScannerApp(
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
+    val userPreferencesState = rememberUpdatedState(userPreferences)
+    val currentOnThemeModeSelected by rememberUpdatedState(onThemeModeSelected)
+    val currentOnAppLanguageSelected by rememberUpdatedState(onAppLanguageSelected)
+
     val entryProvider = entryProvider<NavKey> {
         scannerSection(
             scannerState = scannerViewModel.uiState,
@@ -77,16 +83,16 @@ fun TcgScannerApp(
             reselectEvents = navigator.reselectEvents,
             scannerState = scannerViewModel.uiState,
             findCardMeta = { cardId -> scannerViewModel.findCardMeta(cardId) },
-            onLoadCardImage = { cardId -> scannerViewModel.loadCardImage(cardId) },
+            onLoadCardDetails = { cardId -> scannerViewModel.loadCardDetails(cardId) },
             onCardClick = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
             },
             onBack = { navigator.goBack() },
         )
         settingsSection(
-            userPreferences = userPreferences,
-            onThemeModeSelected = onThemeModeSelected,
-            onAppLanguageSelected = onAppLanguageSelected,
+            userPreferences = userPreferencesState,
+            onThemeModeSelected = { currentOnThemeModeSelected(it) },
+            onAppLanguageSelected = { currentOnAppLanguageSelected(it) },
             onAboutClick = { navigator.navigate(AboutRoute) },
             onBack = { navigator.goBack() },
         )

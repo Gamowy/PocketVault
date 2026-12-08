@@ -51,6 +51,21 @@
     <string name="card_detail_number_label">Numer</string>
     <string name="card_detail_id_label">ID karty</string>
 
+    <!-- Cardmarket pricing -->
+    <string name="pricing_loading">Ładowanie cen z Cardmarket…</string>
+    <string name="pricing_unavailable">Ceny z Cardmarket niedostępne</string>
+    <string name="pricing_variant_normal">Zwykła</string>
+    <string name="pricing_variant_holo">Holo / Reverse</string>
+    <string name="pricing_trend_label">Trend</string>
+    <string name="pricing_low_label">Min.</string>
+    <string name="pricing_avg_label">Średnia</string>
+    <string name="pricing_avg1_label">Śr. 1d</string>
+    <string name="pricing_avg7_label">Śr. 7d</string>
+    <string name="pricing_avg30_label">Śr. 30d</string>
+    <string name="pricing_updated_format">Zaktualizowano %1$s</string>
+    <string name="pricing_holo_chip_format">Holo: %1$s</string>
+    <string name="pricing_low_chip_format">Min.: %1$s</string>
+
     <!-- Settings & about screens -->
     <string name="settings_section_appearance">Wygląd</string>
     <string name="settings_section_preferences">Preferencje</string>

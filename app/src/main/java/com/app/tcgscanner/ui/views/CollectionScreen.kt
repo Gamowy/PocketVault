@@ -52,6 +52,8 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
+import com.app.tcgscanner.models.CardPricingState
+import com.app.tcgscanner.ui.components.CardMarketPricingCard
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokedexScreenHeader
 import com.app.tcgscanner.ui.components.TcgBackdrop
@@ -72,7 +74,7 @@ fun EntryProviderScope<NavKey>.collectionSection(
     reselectEvents: Flow<NavKey>,
     scannerState: StateFlow<CardScannerUiState>,
     findCardMeta: (cardId: String) -> CardMeta?,
-    onLoadCardImage: (cardId: String) -> Unit,
+    onLoadCardDetails: (cardId: String) -> Unit,
     onCardClick: (cardId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -92,13 +94,14 @@ fun EntryProviderScope<NavKey>.collectionSection(
         val cardId = viewModel.route.cardId
 
         LaunchedEffect(cardId) {
-            onLoadCardImage(cardId)
+            onLoadCardDetails(cardId)
         }
 
         CardDetailScreen(
             cardId = cardId,
             cardMeta = findCardMeta(cardId),
             imageState = uiState.cardImages[cardId],
+            pricingState = uiState.cardPricing[cardId],
             onBack = onBack,
         )
     }
@@ -291,6 +294,7 @@ fun CardDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     imageState: CardImageState? = null,
+    pricingState: CardPricingState? = null,
 ) {
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
@@ -408,6 +412,9 @@ fun CardDetailScreen(
                         )
                     }
                 }
+
+                // Cardmarket Pricing Card
+                CardMarketPricingCard(pricingState = pricingState)
 
                 Spacer(modifier = Modifier.height(8.dp))
             }

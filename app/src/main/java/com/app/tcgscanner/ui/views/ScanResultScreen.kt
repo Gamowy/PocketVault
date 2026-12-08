@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.ScreenRotationAlt
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -68,9 +69,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMatch
+import com.app.tcgscanner.models.CardPricingState
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
+import com.app.tcgscanner.models.formatCardPrice
 import com.app.tcgscanner.services.CardRecognizer
+import com.app.tcgscanner.ui.components.CardMarketPricingStrip
 import com.app.tcgscanner.ui.components.Chip
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokeballEmblem
@@ -144,6 +148,7 @@ fun ScanResultScreen(
                         result = result,
                         acceleratorName = currentScannerState.accelerator.name,
                         cardImages = currentScannerState.cardImages,
+                        cardPricing = currentScannerState.cardPricing,
                         onViewCardDetail = onViewCardDetail,
                         onBack = onBack,
                         modifier = Modifier
@@ -297,6 +302,7 @@ private fun ScanResultContent(
     result: RecognitionResult,
     acceleratorName: String,
     cardImages: Map<String, CardImageState>,
+    cardPricing: Map<String, CardPricingState>,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -319,6 +325,7 @@ private fun ScanResultContent(
                     result = result,
                     acceleratorName = acceleratorName,
                     imageState = cardImages[topMatch.card.id],
+                    pricingState = cardPricing[topMatch.card.id],
                     onOpenDetail = { onViewCardDetail(topMatch.card.id) },
                 )
             }
@@ -361,6 +368,7 @@ private fun ScanResultContent(
                 rank = index + 1,
                 match = match,
                 imageState = cardImages[match.card.id],
+                pricingState = cardPricing[match.card.id],
                 onClick = { onViewCardDetail(match.card.id) },
             )
         }
@@ -439,12 +447,6 @@ private fun StatusBanner(status: RecognitionStatus) {
                 color = tint,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(tint),
-            )
         }
     }
 }
@@ -455,6 +457,7 @@ private fun TopMatchCard(
     result: RecognitionResult,
     acceleratorName: String,
     imageState: CardImageState?,
+    pricingState: CardPricingState?,
     onOpenDetail: () -> Unit,
 ) {
     val confidencePercent = CardRecognizer.confidenceToPercent(result.confidence)
@@ -620,6 +623,9 @@ private fun TopMatchCard(
                     )
                 }
 
+                // Cardmarket quick pricing summary
+                CardMarketPricingStrip(pricingState = pricingState)
+
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Button(
@@ -654,6 +660,7 @@ private fun CandidateRow(
     rank: Int,
     match: CardMatch,
     imageState: CardImageState?,
+    pricingState: CardPricingState?,
     onClick: () -> Unit,
 ) {
     val confidencePercent = CardRecognizer.confidenceToPercent(match.confidence)
@@ -770,6 +777,7 @@ private fun CandidateRow(
                         color = if (rank == 1) TcgTheme.colors.tcgGold else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
+                    CandidatePriceBadge(pricingState = pricingState)
                 }
             }
 
@@ -778,6 +786,54 @@ private fun CandidateRow(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun CandidatePriceBadge(
+    pricingState: CardPricingState?,
+) {
+    when (pricingState) {
+        null, CardPricingState.Loading -> {
+            CircularProgressIndicator(
+                modifier = Modifier.size(12.dp),
+                strokeWidth = 1.5.dp,
+                color = TcgTheme.colors.tcgGold,
+            )
+        }
+
+        CardPricingState.Unavailable -> {
+            Text(
+                text = stringResource(R.string.pricing_dash),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        is CardPricingState.Loaded -> {
+            val pricing = pricingState.pricing
+            val primaryVariant = if (pricing.normal.hasAnyPrice) pricing.normal else pricing.holo
+            val price = primaryVariant.primaryPrice
+            if (price != null) {
+                val formatted = formatCardPrice(price, pricing.currency)
+                val label = if (!pricing.normal.hasAnyPrice) {
+                    stringResource(R.string.pricing_holo_chip_format, formatted)
+                } else {
+                    formatted
+                }
+                Chip(
+                    label = label,
+                    containerColor = TcgTheme.colors.tcgGold.copy(alpha = 0.18f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.pricing_dash),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

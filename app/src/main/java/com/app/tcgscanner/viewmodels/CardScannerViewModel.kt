@@ -7,12 +7,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
+import com.app.tcgscanner.models.CardPricingState
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.repositories.CardIndexData
 import com.app.tcgscanner.repositories.CardRepository
 import com.app.tcgscanner.services.CardEmbedder
 import com.app.tcgscanner.services.CardRecognizer
 import com.app.tcgscanner.services.TcgDexFetch
+import com.app.tcgscanner.services.resolveCardMarketPricing
 import com.app.tcgscanner.services.resolveImageUrl
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.LiteRtException
@@ -45,6 +47,7 @@ data class CardScannerUiState(
     val error: String? = null,
     val totalIndexedCards: Int = 0,
     val cardImages: Map<String, CardImageState> = emptyMap(),
+    val cardPricing: Map<String, CardPricingState> = emptyMap(),
 )
 
 class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
@@ -186,7 +189,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                         error = null,
                     )
                 }
-                fetchCardImages(recognitionResult.topMatches.map { it.card.id })
+                fetchCardDetails(recognitionResult.topMatches.map { it.card.id })
             } catch (e: LiteRtException) {
                 _uiState.update {
                     it.copy(
@@ -205,16 +208,26 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun fetchCardImages(cardIds: List<String>) {
+    private fun fetchCardDetails(cardIds: List<String>) {
+        val currentState = _uiState.value
         val idsToFetch = cardIds.distinct().filter { id ->
-            val current = _uiState.value.cardImages[id]
-            current == null || current is CardImageState.Unavailable
+            val currentImage = currentState.cardImages[id]
+            val currentPricing = currentState.cardPricing[id]
+            currentImage == null ||
+                currentImage is CardImageState.Unavailable ||
+                currentPricing == null ||
+                currentPricing is CardPricingState.Unavailable
         }
         if (idsToFetch.isEmpty()) return
 
         _uiState.update { state ->
             state.copy(
-                cardImages = state.cardImages + idsToFetch.associateWith { CardImageState.Loading },
+                cardImages = state.cardImages + idsToFetch
+                    .filter { state.cardImages[it] !is CardImageState.Loaded }
+                    .associateWith { CardImageState.Loading },
+                cardPricing = state.cardPricing + idsToFetch
+                    .filter { state.cardPricing[it] !is CardPricingState.Loaded }
+                    .associateWith { CardPricingState.Loading },
             )
         }
 
@@ -228,15 +241,22 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     CardImageState.Unavailable
                 }
+                val pricingState = card?.resolveCardMarketPricing()?.let { pricing ->
+                    CardPricingState.Loaded(pricing)
+                } ?: CardPricingState.Unavailable
+
                 _uiState.update { state ->
-                    state.copy(cardImages = state.cardImages + (cardId to imageState))
+                    state.copy(
+                        cardImages = state.cardImages + (cardId to imageState),
+                        cardPricing = state.cardPricing + (cardId to pricingState),
+                    )
                 }
             }
         }
     }
 
-    fun loadCardImage(cardId: String) {
-        fetchCardImages(listOf(cardId))
+    fun loadCardDetails(cardId: String) {
+        fetchCardDetails(listOf(cardId))
     }
 
     fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)

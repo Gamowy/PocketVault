@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,7 @@ import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 
 fun EntryProviderScope<NavKey>.settingsSection(
-    userPreferences: UserPreferences,
+    userPreferences: State<UserPreferences>,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
     onAboutClick: () -> Unit,
@@ -79,7 +80,7 @@ fun EntryProviderScope<NavKey>.settingsSection(
 ) {
     entry<SettingsRoute> {
         SettingsScreen(
-            userPreferences = userPreferences,
+            userPreferences = userPreferences.value,
             onThemeModeSelected = onThemeModeSelected,
             onAppLanguageSelected = onAppLanguageSelected,
             onAboutClick = onAboutClick,
