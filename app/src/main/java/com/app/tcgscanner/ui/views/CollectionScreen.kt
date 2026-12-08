@@ -408,6 +408,40 @@ fun CollectionScreen(
             }
     }
 
+    val defaultCurrency = when (pricingProvider) {
+        PricingProvider.CARDMARKET -> "EUR"
+        PricingProvider.TCGPLAYER -> "USD"
+    }
+    val providerAccent = when (pricingProvider) {
+        PricingProvider.CARDMARKET -> TcgTheme.colors.tcgGold
+        PricingProvider.TCGPLAYER -> TcgTheme.colors.holoAccent
+    }
+    val (collectionTotalValue, collectionCurrency, pricedCardCount) = remember(
+        cards,
+        uiState.cardPricing,
+        pricingProvider,
+    ) {
+        var sum = 0.0
+        var currency = defaultCurrency
+        var pricedCount = 0
+        cards.forEach { item ->
+            val resolved = resolveEffectivePrice(
+                item = item,
+                livePricingState = uiState.cardPricing[item.entry.cardId],
+                provider = pricingProvider,
+            )
+            if (resolved != null) {
+                sum += resolved.first.toDouble()
+                currency = resolved.second
+                pricedCount++
+            }
+        }
+        Triple(sum.toFloat(), currency, pricedCount)
+    }
+    val isLoadingAnyPrice = remember(cards, uiState.cardPricing) {
+        cards.any { uiState.cardPricing[it.entry.cardId] is CardPricingState.Loading }
+    }
+
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
         accentColor = TcgTheme.colors.cardBackBlue,
@@ -417,10 +451,42 @@ fun CollectionScreen(
                 title = stringResource(R.string.nav_collection),
                 subtitle = stringResource(R.string.collection_binder_subtitle),
                 trailing = {
+                    if (cards.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = providerAccent.copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, providerAccent.copy(alpha = 0.6f)),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (pricedCardCount == 0 && isLoadingAnyPrice) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 1.75.dp,
+                                        color = providerAccent,
+                                    )
+                                } else {
+                                    Text(
+                                        text = formatCardPrice(collectionTotalValue, collectionCurrency),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = TcgTheme.colors.tcgGold.copy(alpha = 0.2f),
-                        border = BorderStroke(1.dp, TcgTheme.colors.tcgGold.copy(alpha = 0.55f)),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                        ),
                     ) {
                         val badgeLabel = when {
                             filterState.hasActiveFilters && totalCount > 0 -> stringResource(
@@ -434,10 +500,11 @@ fun CollectionScreen(
                         }
                         Text(
                             text = badgeLabel,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
                     }
                 },

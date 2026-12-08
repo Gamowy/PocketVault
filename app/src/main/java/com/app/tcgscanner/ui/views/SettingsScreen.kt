@@ -277,10 +277,17 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
+                                    val providerIconTint by animateColorAsState(
+                                        targetValue = when (userPreferences.pricingProvider) {
+                                            PricingProvider.CARDMARKET -> TcgTheme.colors.tcgGold
+                                            PricingProvider.TCGPLAYER -> TcgTheme.colors.holoAccent
+                                        },
+                                        label = "pricingHeaderIconTint",
+                                    )
                                     Icon(
                                         imageVector = Icons.Outlined.Sell,
                                         contentDescription = null,
-                                        tint = TcgTheme.colors.tcgGold,
+                                        tint = providerIconTint,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Text(
@@ -855,9 +862,17 @@ private fun PricingProviderOptionRow(
         PricingProvider.CARDMARKET -> "EUR"
         PricingProvider.TCGPLAYER -> "USD"
     }
+    val accentColor = when (provider) {
+        PricingProvider.CARDMARKET -> TcgTheme.colors.tcgGold
+        PricingProvider.TCGPLAYER -> TcgTheme.colors.holoAccent
+    }
+    val onAccentColor = when (provider) {
+        PricingProvider.CARDMARKET -> TcgTheme.colors.onTcgGold
+        PricingProvider.TCGPLAYER -> Color(0xFF002026)
+    }
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            accentColor.copy(alpha = 0.16f)
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
         },
@@ -865,7 +880,7 @@ private fun PricingProviderOptionRow(
     )
     val borderColor by animateColorAsState(
         targetValue = if (selected) {
-            TcgTheme.colors.pokeballRed
+            accentColor
         } else {
             Color.Transparent
         },
@@ -895,7 +910,7 @@ private fun PricingProviderOptionRow(
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = if (selected) {
-                    TcgTheme.colors.pokeballRed
+                    accentColor
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHighest
                 },
@@ -905,7 +920,7 @@ private fun PricingProviderOptionRow(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) onAccentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -920,7 +935,7 @@ private fun PricingProviderOptionRow(
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = TcgTheme.colors.pokeballRed,
+                    tint = accentColor,
                     modifier = Modifier.size(20.dp),
                 )
             }
