@@ -1,5 +1,7 @@
 package com.app.tcgscanner.ui.views
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,11 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -38,17 +42,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.ui.theme.TcgTheme
+import com.app.tcgscanner.viewmodels.CardImageState
 import com.app.tcgscanner.viewmodels.CardScannerUiState
 import kotlinx.coroutines.flow.StateFlow
+
+private const val POKEMON_CARD_ASPECT_RATIO = 2.5f / 3.5f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,6 +150,7 @@ fun ScanResultScreen(
                 ScanResultContent(
                     result = result,
                     acceleratorName = currentScannerState.accelerator.name,
+                    cardImages = currentScannerState.cardImages,
                     onViewCardDetail = onViewCardDetail,
                     onBack = onBack,
                     modifier = Modifier
@@ -151,6 +166,7 @@ fun ScanResultScreen(
 private fun ScanResultContent(
     result: RecognitionResult,
     acceleratorName: String,
+    cardImages: Map<String, CardImageState>,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -172,6 +188,7 @@ private fun ScanResultContent(
                     match = topMatch,
                     result = result,
                     acceleratorName = acceleratorName,
+                    imageState = cardImages[topMatch.card.id],
                     onOpenDetail = { onViewCardDetail(topMatch.card.id) },
                 )
             }
@@ -199,6 +216,7 @@ private fun ScanResultContent(
             CandidateRow(
                 rank = index + 1,
                 match = match,
+                imageState = cardImages[match.card.id],
                 onClick = { onViewCardDetail(match.card.id) },
             )
         }
@@ -266,6 +284,7 @@ private fun TopMatchCard(
     match: CardMatch,
     result: RecognitionResult,
     acceleratorName: String,
+    imageState: CardImageState?,
     onOpenDetail: () -> Unit,
 ) {
     Card(
@@ -278,6 +297,21 @@ private fun TopMatchCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CardArtwork(
+                    cardName = match.card.name,
+                    imageState = imageState,
+                    useHighRes = true,
+                    modifier = Modifier
+                        .width(190.dp)
+                        .aspectRatio(POKEMON_CARD_ASPECT_RATIO)
+                        .clip(MaterialTheme.shapes.medium),
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = match.card.name,
                 style = MaterialTheme.typography.headlineSmall,
@@ -328,6 +362,7 @@ private fun TopMatchCard(
 private fun CandidateRow(
     rank: Int,
     match: CardMatch,
+    imageState: CardImageState?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -337,11 +372,25 @@ private fun CandidateRow(
     ) {
         ListItem(
             leadingContent = {
-                Text(
-                    text = stringResource(R.string.candidate_rank_format, rank),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.candidate_rank_format, rank),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    CardArtwork(
+                        cardName = match.card.name,
+                        imageState = imageState,
+                        useHighRes = false,
+                        modifier = Modifier
+                            .width(42.dp)
+                            .aspectRatio(POKEMON_CARD_ASPECT_RATIO)
+                            .clip(MaterialTheme.shapes.extraSmall),
+                    )
+                }
             },
             headlineContent = { Text(match.card.name) },
             supportingContent = {
@@ -365,4 +414,68 @@ private fun CandidateRow(
             },
         )
     }
+}
+
+@Composable
+private fun CardArtwork(
+    cardName: String,
+    imageState: CardImageState?,
+    useHighRes: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (imageState) {
+            null, CardImageState.Loading -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(if (useHighRes) 28.dp else 16.dp),
+                    strokeWidth = if (useHighRes) 3.dp else 2.dp,
+                )
+            }
+
+            CardImageState.Unavailable -> {
+                CardBackPlaceholder()
+            }
+
+            is CardImageState.Loaded -> {
+                val context = LocalContext.current
+                val imageUrl = if (useHighRes) imageState.highResUrl else imageState.lowResUrl
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(imageUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = stringResource(R.string.cd_card_image, cardName),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                    loading = {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(if (useHighRes) 28.dp else 16.dp),
+                                strokeWidth = if (useHighRes) 3.dp else 2.dp,
+                            )
+                        }
+                    },
+                    error = {
+                        CardBackPlaceholder()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardBackPlaceholder() {
+    Image(
+        painter = painterResource(R.drawable.card_back),
+        contentDescription = stringResource(R.string.scan_result_image_unavailable),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+    )
 }

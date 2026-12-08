@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.RecognitionResult
@@ -11,6 +12,8 @@ import com.app.tcgscanner.repositories.CardIndexData
 import com.app.tcgscanner.repositories.CardRepository
 import com.app.tcgscanner.services.CardEmbedder
 import com.app.tcgscanner.services.CardRecognizer
+import com.app.tcgscanner.services.TcgDexFetch
+import com.app.tcgscanner.services.resolveImageUrl
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.LiteRtException
 import kotlinx.coroutines.CoroutineScope
@@ -22,8 +25,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import net.tcgdex.sdk.Extension
+import net.tcgdex.sdk.Quality
 import java.io.File
 import java.util.concurrent.Executors
+
+sealed interface CardImageState {
+    data object Loading : CardImageState
+    data class Loaded(val highResUrl: String, val lowResUrl: String) : CardImageState
+    data object Unavailable : CardImageState
+}
 
 data class CardScannerUiState(
     val isLoadingModel: Boolean = false,
@@ -33,6 +44,7 @@ data class CardScannerUiState(
     val result: RecognitionResult? = null,
     val error: String? = null,
     val totalIndexedCards: Int = 0,
+    val cardImages: Map<String, CardImageState> = emptyMap(),
 )
 
 class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
@@ -40,6 +52,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     private val scope = CoroutineScope(
         SupervisorJob() + executor.asCoroutineDispatcher(),
     )
+    private val tcgDexFetch = TcgDexFetch()
 
     private var recognizer: CardRecognizer? = null
     private var cachedIndex: CardIndexData? = null
@@ -173,6 +186,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                         error = null,
                     )
                 }
+                fetchCardImages(recognitionResult.topMatches.map { it.card.id })
             } catch (e: LiteRtException) {
                 _uiState.update {
                     it.copy(
@@ -186,6 +200,36 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                         isRecognizing = false,
                         error = e.localizedMessage ?: appContext.getString(R.string.error_card_recognition_failed),
                     )
+                }
+            }
+        }
+    }
+
+    private fun fetchCardImages(cardIds: List<String>) {
+        val idsToFetch = cardIds.distinct().filter { id ->
+            val current = _uiState.value.cardImages[id]
+            current == null || current is CardImageState.Unavailable
+        }
+        if (idsToFetch.isEmpty()) return
+
+        _uiState.update { state ->
+            state.copy(
+                cardImages = state.cardImages + idsToFetch.associateWith { CardImageState.Loading },
+            )
+        }
+
+        viewModelScope.launch {
+            for (cardId in idsToFetch) {
+                val card = tcgDexFetch.fetchCardAsync(cardId)
+                val highResUrl = card?.resolveImageUrl(Quality.HIGH, Extension.WEBP)
+                val lowResUrl = card?.resolveImageUrl(Quality.LOW, Extension.WEBP)
+                val imageState = if (highResUrl != null && lowResUrl != null) {
+                    CardImageState.Loaded(highResUrl = highResUrl, lowResUrl = lowResUrl)
+                } else {
+                    CardImageState.Unavailable
+                }
+                _uiState.update { state ->
+                    state.copy(cardImages = state.cardImages + (cardId to imageState))
                 }
             }
         }

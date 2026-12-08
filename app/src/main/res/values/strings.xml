@@ -36,6 +36,8 @@
     <string name="scan_result_scores">Confidence: %1$.3f • Margin: %2$.3f • Hybrid: %3$.3f</string>
     <string name="scan_result_diagnostics">Orientation: %1$d° • Inset: %2$d%% • %3$s (%4$d ms)</string>
     <string name="action_open_card_details">Open Card Details</string>
+    <string name="cd_card_image">Image of %1$s</string>
+    <string name="scan_result_image_unavailable">Card image unavailable</string>
     <string name="candidate_supporting_format">%1$s (%2$s #%3$s) • hybrid %4$.3f (emb %5$.2f, pHash %6$.2f)</string>
     <string name="card_set_format" translatable="false">%1$s (%2$s • #%3$s)</string>
     <string name="candidate_rank_format" translatable="false">#%1$d</string>
