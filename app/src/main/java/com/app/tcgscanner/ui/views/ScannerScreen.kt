@@ -69,7 +69,6 @@ import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.components.CameraHardwareState
 import com.app.tcgscanner.ui.components.CameraScannerViewfinder
-import com.app.tcgscanner.ui.navigation.CapturedCardPreviewRoute
 import com.app.tcgscanner.ui.navigation.ScanResultRoute
 import com.app.tcgscanner.ui.navigation.ScannerRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
@@ -82,7 +81,6 @@ import kotlinx.coroutines.launch
 fun EntryProviderScope<NavKey>.scannerSection(
     scannerState: StateFlow<CardScannerUiState>,
     onPhotoCaptured: (imagePath: String) -> Unit,
-    onOpenScanResult: (imagePath: String) -> Unit,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onOpenCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
@@ -90,18 +88,6 @@ fun EntryProviderScope<NavKey>.scannerSection(
     entry<ScannerRoute> {
         ScannerScreen(
             onPhotoCaptured = onPhotoCaptured,
-        )
-    }
-
-    entry<CapturedCardPreviewRoute> { key ->
-        CapturedCardPreviewScreen(
-            imagePath = key.imagePath,
-            scannerState = scannerState,
-            onRetake = onBack,
-            onIdentifyCard = {
-                onIdentifyRequested(key.imagePath)
-                onOpenScanResult(key.imagePath)
-            },
         )
     }
 

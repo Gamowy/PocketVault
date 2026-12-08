@@ -43,85 +43,95 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     private var recognizer: CardRecognizer? = null
     private var cachedIndex: CardIndexData? = null
+    private var preferredAccelerator: Accelerator = Accelerator.GPU
 
     private val _uiState = MutableStateFlow(CardScannerUiState())
     val uiState: StateFlow<CardScannerUiState> = _uiState.asStateFlow()
 
     fun load(preferred: Accelerator = Accelerator.GPU) {
+        preferredAccelerator = preferred
         scope.launch {
-            if (recognizer != null) return@launch
-            _uiState.update { it.copy(isLoadingModel = true, error = null) }
-
-            val appContext = getApplication<Application>()
-
-            val indexData = try {
-                cachedIndex ?: CardRepository.loadFromAssets(appContext).also { cachedIndex = it }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoadingModel = false,
-                        error = e.localizedMessage ?: appContext.getString(R.string.error_load_card_database),
-                    )
-                }
-                return@launch
-            }
-
-            val (embedder, selectedAccelerator) = try {
-                CardEmbedder(appContext, preferred) to preferred
-            } catch (gpuError: LiteRtException) {
-                if (preferred != Accelerator.CPU) {
-                    try {
-                        CardEmbedder(appContext, Accelerator.CPU) to Accelerator.CPU
-                    } catch (cpuError: LiteRtException) {
-                        _uiState.update {
-                            it.copy(
-                                isLoadingModel = false,
-                                error = cpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
-                            )
-                        }
-                        return@launch
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoadingModel = false,
-                            error = gpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
-                        )
-                    }
-                    return@launch
-                }
-            }
-
-            recognizer = CardRecognizer(embedder = embedder, index = indexData)
-            _uiState.update {
-                it.copy(
-                    isLoadingModel = false,
-                    ready = true,
-                    accelerator = selectedAccelerator,
-                    totalIndexedCards = indexData.size,
-                    error = null,
-                )
-            }
+            loadModelLocked(preferred)
         }
     }
 
+    private fun loadModelLocked(preferred: Accelerator): CardRecognizer? {
+        recognizer?.let { return it }
+        _uiState.update { it.copy(isLoadingModel = true, error = null) }
+
+        val appContext = getApplication<Application>()
+
+        val indexData = try {
+            cachedIndex ?: CardRepository.loadFromAssets(appContext).also { cachedIndex = it }
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoadingModel = false,
+                    error = e.localizedMessage ?: appContext.getString(R.string.error_load_card_database),
+                )
+            }
+            return null
+        }
+
+        val (embedder, selectedAccelerator) = try {
+            CardEmbedder(appContext, preferred) to preferred
+        } catch (gpuError: LiteRtException) {
+            if (preferred != Accelerator.CPU) {
+                try {
+                    CardEmbedder(appContext, Accelerator.CPU) to Accelerator.CPU
+                } catch (cpuError: LiteRtException) {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingModel = false,
+                            error = cpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
+                        )
+                    }
+                    return null
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isLoadingModel = false,
+                        error = gpuError.localizedMessage ?: appContext.getString(R.string.error_load_card_embedder),
+                    )
+                }
+                return null
+            }
+        }
+
+        val createdRecognizer = CardRecognizer(embedder = embedder, index = indexData)
+        recognizer = createdRecognizer
+        _uiState.update {
+            it.copy(
+                isLoadingModel = false,
+                ready = true,
+                accelerator = selectedAccelerator,
+                totalIndexedCards = indexData.size,
+                error = null,
+            )
+        }
+        return createdRecognizer
+    }
+
     fun identifyCard(imagePath: String) {
-        Log.d("TEST", "lets gooo")
+        val currentResult = _uiState.value.result
+        if (currentResult != null && currentResult.imagePath == imagePath) {
+            return
+        }
+
+        _uiState.update { it.copy(isRecognizing = true, error = null) }
+
         scope.launch {
-            val currentResult = _uiState.value.result
-            if (currentResult != null && currentResult.imagePath == imagePath) {
+            val latestResult = _uiState.value.result
+            if (latestResult != null && latestResult.imagePath == imagePath) {
+                _uiState.update { it.copy(isRecognizing = false) }
                 return@launch
             }
 
             val appContext = getApplication<Application>()
-            val activeRecognizer = recognizer
+            val activeRecognizer = recognizer ?: loadModelLocked(preferredAccelerator)
             if (activeRecognizer == null) {
-                _uiState.update {
-                    it.copy(
-                        isRecognizing = false,
-                        error = appContext.getString(R.string.error_model_not_loaded),
-                    )
-                }
+                _uiState.update { it.copy(isRecognizing = false) }
                 return@launch
             }
 

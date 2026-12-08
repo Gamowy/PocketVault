@@ -209,7 +209,7 @@ private fun ScanResultContent(
                 onClick = dropUnlessResumed(block = onBack),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.action_back_to_preview))
+                Text(stringResource(R.string.action_back_to_scanner))
             }
         }
     }

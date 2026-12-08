@@ -21,27 +21,13 @@
     <string name="camera_lens_unavailable">Wybrany obiektyw aparatu jest niedostępny na tym urządzeniu.</string>
     <string name="camera_start_error">Nie można uruchomić aparatu.</string>
 
-    <!-- Captured card preview screen -->
-    <string name="captured_card_title">Zeskanowana karta</string>
-    <string name="cd_back_to_scanner">Wróć do skanera</string>
-    <string name="cd_captured_card_preview">Podgląd sfotografowanej karty Pokémon</string>
-    <plurals name="scanner_model_ready">
-        <item quantity="one">LiteRT gotowe (%1$s, %2$d karta)</item>
-        <item quantity="few">LiteRT gotowe (%1$s, %2$d karty)</item>
-        <item quantity="many">LiteRT gotowe (%1$s, %2$d kart)</item>
-        <item quantity="other">LiteRT gotowe (%1$s, %2$d karty)</item>
-    </plurals>
-    <string name="scanner_model_initializing">Inicjalizowanie rozpoznawania kart LiteRT…</string>
-    <string name="action_retake">Powtórz</string>
-    <string name="action_identify_card">Rozpoznaj kartę</string>
-
     <!-- Scan result screen -->
     <string name="scan_result_title">Wynik skanowania</string>
     <string name="scan_result_loading_model">Ładowanie modelu LiteRT…</string>
     <string name="scan_result_matching">Dopasowywanie LiteRT (%1$s) + pHash…</string>
     <string name="scan_result_candidates">Top 5 dopasowań</string>
     <string name="scan_result_candidates_uncertain">Top 5 dopasowań (wybierz pasującą kartę)</string>
-    <string name="action_back_to_preview">Wróć do podglądu</string>
+    <string name="action_back_to_scanner">Wróć do skanera</string>
     <string name="scan_status_recognized">Karta rozpoznana</string>
     <string name="scan_status_uncertain">Niepewne dopasowanie — sprawdź Top 5</string>
     <string name="scan_status_not_recognized">Nie rozpoznano</string>
@@ -76,7 +62,6 @@
     <!-- Recognition & model errors -->
     <string name="error_load_card_database">Nie udało się załadować bazy kart</string>
     <string name="error_load_card_embedder">Nie udało się załadować modelu rozpoznawania kart</string>
-    <string name="error_model_not_loaded">Model nie został jeszcze załadowany.</string>
     <string name="error_captured_image_not_found">Nie znaleziono pliku ze zdjęciem.</string>
     <string name="error_decode_captured_image">Nie udało się zdekodować zdjęcia.</string>
     <string name="error_litert_inference">Błąd wnioskowania LiteRT</string>

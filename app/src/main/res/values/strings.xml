@@ -23,25 +23,13 @@
     <string name="camera_lens_unavailable">Requested camera lens is unavailable on this device.</string>
     <string name="camera_start_error">Unable to start camera.</string>
 
-    <!-- Captured card preview screen -->
-    <string name="captured_card_title">Captured Card</string>
-    <string name="cd_back_to_scanner">Back to scanner</string>
-    <string name="cd_captured_card_preview">Captured Pokémon card preview</string>
-    <plurals name="scanner_model_ready">
-        <item quantity="one">LiteRT ready (%1$s, %2$d card)</item>
-        <item quantity="other">LiteRT ready (%1$s, %2$d cards)</item>
-    </plurals>
-    <string name="scanner_model_initializing">Initializing LiteRT card recognizer…</string>
-    <string name="action_retake">Retake</string>
-    <string name="action_identify_card">Identify Card</string>
-
     <!-- Scan result screen -->
     <string name="scan_result_title">Scan Result</string>
     <string name="scan_result_loading_model">Loading LiteRT model…</string>
     <string name="scan_result_matching">Running LiteRT (%1$s) + pHash matching…</string>
     <string name="scan_result_candidates">Top 5 Candidates</string>
     <string name="scan_result_candidates_uncertain">Top 5 Candidates (Select the matching card)</string>
-    <string name="action_back_to_preview">Back to Preview</string>
+    <string name="action_back_to_scanner">Back to Scanner</string>
     <string name="scan_status_recognized">Card Recognized</string>
     <string name="scan_status_uncertain">Uncertain Match — Check Top 5</string>
     <string name="scan_status_not_recognized">Not Recognized</string>
@@ -78,7 +66,6 @@
     <!-- Recognition & model errors -->
     <string name="error_load_card_database">Failed to load card database</string>
     <string name="error_load_card_embedder">Failed to load card embedder</string>
-    <string name="error_model_not_loaded">Model is not loaded yet.</string>
     <string name="error_captured_image_not_found">Captured image file not found.</string>
     <string name="error_decode_captured_image">Unable to decode captured image.</string>
     <string name="error_litert_inference">LiteRT inference error</string>

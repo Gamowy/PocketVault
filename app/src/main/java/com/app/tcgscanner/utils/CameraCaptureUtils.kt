@@ -86,27 +86,3 @@ suspend fun captureCardPhotoToCache(
         outputFile.absolutePath
     }
 }
-
-suspend fun loadBitmapFromPath(
-    imagePath: String,
-    maxDimension: Int = 2048,
-): Bitmap? = withContext(Dispatchers.IO) {
-    val file = File(imagePath)
-    if (!file.exists()) return@withContext null
-
-    val boundsOptions = BitmapFactory.Options().apply {
-        inJustDecodeBounds = true
-    }
-    BitmapFactory.decodeFile(imagePath, boundsOptions)
-
-    var sampleSize = 1
-    val maxSide = maxOf(boundsOptions.outWidth, boundsOptions.outHeight)
-    while (maxSide / sampleSize > maxDimension) {
-        sampleSize *= 2
-    }
-
-    val decodeOptions = BitmapFactory.Options().apply {
-        inSampleSize = sampleSize
-    }
-    BitmapFactory.decodeFile(imagePath, decodeOptions)
-}

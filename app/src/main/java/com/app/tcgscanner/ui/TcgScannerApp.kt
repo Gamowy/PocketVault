@@ -27,7 +27,6 @@ import com.app.tcgscanner.models.AppLanguage
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.navigation.AboutRoute
-import com.app.tcgscanner.ui.navigation.CapturedCardPreviewRoute
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.Navigator
 import com.app.tcgscanner.ui.navigation.ScanResultRoute
@@ -64,9 +63,7 @@ fun TcgScannerApp(
         scannerSection(
             scannerState = scannerViewModel.uiState,
             onPhotoCaptured = { imagePath ->
-                navigator.navigate(CapturedCardPreviewRoute(imagePath = imagePath))
-            },
-            onOpenScanResult = { imagePath ->
+                scannerViewModel.identifyCard(imagePath)
                 navigator.navigate(ScanResultRoute(imagePath = imagePath))
             },
             onIdentifyRequested = { imagePath ->
