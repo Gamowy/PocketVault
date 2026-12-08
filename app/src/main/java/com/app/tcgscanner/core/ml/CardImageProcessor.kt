@@ -1,4 +1,4 @@
-package com.app.tcgscanner.utils
+package com.app.tcgscanner.core.ml
 
 import android.graphics.Bitmap
 import kotlin.math.PI

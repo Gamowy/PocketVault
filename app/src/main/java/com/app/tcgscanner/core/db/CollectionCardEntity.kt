@@ -1,4 +1,4 @@
-package com.app.tcgscanner.db
+package com.app.tcgscanner.core.db
 
 import androidx.room.Embedded
 import androidx.room.Entity

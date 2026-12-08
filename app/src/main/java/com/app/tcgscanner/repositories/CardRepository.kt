@@ -2,7 +2,7 @@ package com.app.tcgscanner.repositories
 
 import android.content.Context
 import com.app.tcgscanner.models.CardMeta
-import com.app.tcgscanner.services.CardEmbedder
+import com.app.tcgscanner.core.ml.CardEmbedder
 import kotlinx.serialization.json.Json
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -20,6 +20,10 @@ class CardIndexData(
     private val cardsById: Map<String, CardMeta> = cards.associateBy { it.id }
 
     fun findById(id: String): CardMeta? = cardsById[id]
+}
+
+fun interface CardIndexLoader {
+    fun load(): CardIndexData
 }
 
 object CardRepository {

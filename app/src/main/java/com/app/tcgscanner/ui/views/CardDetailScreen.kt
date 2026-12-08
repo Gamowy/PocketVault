@@ -78,7 +78,7 @@ import coil3.compose.SubcomposeAsyncImageContent
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.app.tcgscanner.R
-import com.app.tcgscanner.db.CollectionCardEntity
+import com.app.tcgscanner.core.db.CollectionCardEntity
 import com.app.tcgscanner.models.CardCondition
 import com.app.tcgscanner.models.CardDetailInfo
 import com.app.tcgscanner.models.CardDetailsState

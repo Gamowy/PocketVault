@@ -16,12 +16,13 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+internal val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "user_preferences",
 )
 
-class UserPreferencesRepository(context: Context) {
-    private val dataStore = context.applicationContext.userPreferencesDataStore
+class UserPreferencesRepository(
+    private val dataStore: DataStore<Preferences>,
+) {
 
     val userPreferences: Flow<UserPreferences> = dataStore.data
         .catch { exception ->

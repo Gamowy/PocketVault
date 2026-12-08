@@ -1,10 +1,9 @@
 package com.app.tcgscanner.viewmodels
 
-import android.app.Application
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.models.AppLanguage
 import com.app.tcgscanner.models.PricingProvider
@@ -17,8 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class UserPreferencesViewModel(app: Application) : AndroidViewModel(app) {
-    private val repository = UserPreferencesRepository(app)
+class UserPreferencesViewModel(
+    private val repository: UserPreferencesRepository,
+) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences?> = repository.userPreferences
         .stateIn(

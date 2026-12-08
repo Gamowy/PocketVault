@@ -1,4 +1,4 @@
-package com.app.tcgscanner.services
+package com.app.tcgscanner.core.ml
 
 import android.content.Context
 import com.google.ai.edge.litert.Accelerator
@@ -8,10 +8,18 @@ import com.google.ai.edge.litert.TensorBuffer
 
 private val environment by lazy { Environment.create() }
 
+interface CardEmbeddingEngine : AutoCloseable {
+    fun infer(input: FloatArray): FloatArray
+}
+
+fun interface CardEmbedderFactory {
+    fun create(accelerator: Accelerator): CardEmbeddingEngine
+}
+
 class CardEmbedder(
     context: Context,
     accelerator: Accelerator,
-) : AutoCloseable {
+) : CardEmbeddingEngine {
 
     private val model = CompiledModel.create(
         context.assets,
@@ -34,7 +42,7 @@ class CardEmbedder(
         }
     }
 
-    fun infer(input: FloatArray): FloatArray {
+    override fun infer(input: FloatArray): FloatArray {
         require(input.size == INPUT_SIZE) {
             "Expected $INPUT_SIZE floats, got ${input.size}"
         }

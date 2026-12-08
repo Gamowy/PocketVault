@@ -1,4 +1,4 @@
-package com.app.tcgscanner.services
+package com.app.tcgscanner.core.ml
 
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -6,7 +6,6 @@ import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.repositories.CardIndexData
-import com.app.tcgscanner.utils.CardImageProcessor
 import java.lang.Long.bitCount
 import kotlin.math.exp
 import kotlin.math.ln
@@ -17,7 +16,7 @@ import kotlin.math.roundToInt
  * matching `android_reference.py` (`hybrid = emb_sim + 0.5 * phash_sim`).
  */
 class CardRecognizer(
-    private val embedder: CardEmbedder,
+    private val embedder: CardEmbeddingEngine,
     val index: CardIndexData,
 ) : AutoCloseable {
 

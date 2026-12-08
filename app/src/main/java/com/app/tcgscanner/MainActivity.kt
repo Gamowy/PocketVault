@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
@@ -15,9 +14,10 @@ import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.ui.TcgScannerApp
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.viewmodels.UserPreferencesViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : AppCompatActivity() {
-    private val preferencesViewModel: UserPreferencesViewModel by viewModels()
+    private val preferencesViewModel: UserPreferencesViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

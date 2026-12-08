@@ -6,15 +6,14 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.R
-import com.app.tcgscanner.db.TcgScannerDatabase
+import com.app.tcgscanner.core.ml.CardEmbedderFactory
+import com.app.tcgscanner.core.ml.CardRecognizer
 import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.CardPricingState
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.repositories.CardIndexData
-import com.app.tcgscanner.repositories.CardRepository
-import com.app.tcgscanner.services.CardEmbedder
-import com.app.tcgscanner.services.CardRecognizer
+import com.app.tcgscanner.repositories.CardIndexLoader
 import com.app.tcgscanner.services.TcgDexFetch
 import com.app.tcgscanner.services.resolveCardDetailInfo
 import com.app.tcgscanner.services.resolveCardPricing
@@ -55,13 +54,15 @@ data class CardScannerUiState(
     val cardDetails: Map<String, CardDetailsState> = emptyMap(),
 )
 
-class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
+class CardScannerViewModel(
+    app: Application,
+    private val tcgDexFetch: TcgDexFetch,
+    private val cardIndexLoader: CardIndexLoader,
+    private val cardEmbedderFactory: CardEmbedderFactory,
+) : AndroidViewModel(app) {
     private val executor = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(
         SupervisorJob() + executor.asCoroutineDispatcher(),
-    )
-    private val tcgDexFetch = TcgDexFetch(
-        cachedCardDao = TcgScannerDatabase.getInstance(app).cachedCardDao(),
     )
     private val activeFetchJobs = mutableSetOf<Job>()
 
@@ -93,7 +94,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
         val appContext = getApplication<Application>()
 
         val indexData = try {
-            cachedIndex ?: CardRepository.loadFromAssets(appContext).also { cachedIndex = it }
+            cachedIndex ?: cardIndexLoader.load().also { cachedIndex = it }
         } catch (e: Exception) {
             _uiState.update {
                 it.copy(
@@ -105,11 +106,11 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         val (embedder, selectedAccelerator) = try {
-            CardEmbedder(appContext, preferred) to preferred
+            cardEmbedderFactory.create(preferred) to preferred
         } catch (gpuError: LiteRtException) {
             if (preferred != Accelerator.CPU) {
                 try {
-                    CardEmbedder(appContext, Accelerator.CPU) to Accelerator.CPU
+                    cardEmbedderFactory.create(Accelerator.CPU) to Accelerator.CPU
                 } catch (cpuError: LiteRtException) {
                     _uiState.update {
                         it.copy(
@@ -303,7 +304,6 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)
 
     override fun onCleared() {
-        tcgDexFetch.close()
         scope.launch {
             recognizer?.close()
             recognizer = null

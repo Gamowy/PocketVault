@@ -1,6 +1,6 @@
 # TcgScanner Testing Strategy
 
-This document describes the planned testing architecture, dependency injection setup (**Koin**), test categories, refactoring prerequisites, and Gradle commands for **TcgScanner**.
+This document describes the testing architecture, dependency injection setup (**Koin**), planned test suites, remaining prerequisites, and Gradle commands for **TcgScanner**.
 
 > **Scope:** Focused on fast **unit tests**, **short integration/database tests**, and **1–2 end-to-end (E2E) smoke tests**. Component/screen UI tests (Robolectric Compose UI tests, Espresso view tests) and Compose screenshot tests are intentionally out of scope.
 
@@ -10,26 +10,23 @@ This document describes the planned testing architecture, dependency injection s
 
 | Area | Current Status |
 | :--- | :--- |
-| **DI Framework** | None — ViewModels (`CollectionViewModel`, `UserPreferencesViewModel`, `CardScannerViewModel`) currently extend `AndroidViewModel` and construct Room, DataStore, Ktor, and LiteRT instances directly. |
-| **Unit Tests (`app/src/test`)** | `junit:4.13.2` configured in `app/build.gradle.kts`; no test files yet. |
+| **DI Framework** | **Koin `4.2.2`** (`koin-bom`, `koin-android`, `koin-androidx-compose`) implemented in `core/di/AppModules.kt` and initialized in `TcgScannerApplication`. All ViewModels, repositories, and services use constructor injection. |
+| **Core Packages** | Organized into `core/db` (Room), `core/di` (Koin modules), and `core/ml` (`CardEmbedder` / `CardEmbeddingEngine`, `CardRecognizer`, `CardImageProcessor`). |
+| **Unit Tests (`app/src/test`)** | `junit:4.13.2` configured in `app/build.gradle.kts`; test dependencies and test files not yet added. |
 | **Instrumented Tests (`app/src/androidTest`)** | `androidx.test.ext:junit`, `espresso-core`, `ui-test-junit4`, and `ui-test-manifest` configured; no test files yet. |
-| **Database** | Room `2.8.5` (`TcgScannerDatabase` v2 with `MIGRATION_1_2`, `exportSchema = false`). |
+| **Database** | Room `2.8.5` (`core/db/TcgScannerDatabase` v2 with `MIGRATION_1_2`, `exportSchema = false`). |
 | **Preferences / Network / ML** | DataStore Preferences `1.3.0`, Ktor `3.6.2` (OkHttp), LiteRT `2.3.0`. |
 
 ---
 
-## 2. Target Testing Stack
+## 2. Testing Stack
 
 ### Dependency Injection — Koin (`4.2.2`)
-Using Koin via BOM keeps DI lightweight, pure Kotlin, and fast to override in both JVM unit tests and instrumented E2E tests without code-generation overhead:
+- **Installed (runtime)**: `io.insert-koin:koin-bom:4.2.2`, `koin-android`, `koin-androidx-compose`.
+- **To add for tests**: `io.insert-koin:koin-test` & `io.insert-koin:koin-test-junit4` (`testImplementation` / `androidTestImplementation`) for `KoinTest`, `KoinTestRule`, and `module.verify()` graph verification.
 
-- `io.insert-koin:koin-bom:4.2.2`
-- `io.insert-koin:koin-android` — `Application` initialization (`startKoin { androidContext(this@TcgScannerApplication); modules(...) }`)
-- `io.insert-koin:koin-androidx-compose` — `koinViewModel()` in Compose screens (`TcgScannerApp`, `MainActivity`)
-- `io.insert-koin:koin-test` & `io.insert-koin:koin-test-junit4` (`testImplementation` / `androidTestImplementation`) — `KoinTest`, `KoinTestRule`, and `module.verify()` graph verification
-
-### Unit & Short Integration Testing Libraries
-- **JUnit 4** (`junit:junit:4.13.2`) — test runner for both `test` and `androidTest`
+### Unit & Short Integration Testing Libraries (To Add)
+- **JUnit 4** (`junit:junit:4.13.2`, already installed) — test runner for both `test` and `androidTest`
 - **Kotlin Coroutines Test** (`org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0`) — `runTest`, `StandardTestDispatcher`, `TestScope`, `MainDispatcherRule`
 - **Ktor Mock Client** (`io.ktor:ktor-client-mock:3.6.2`) — deterministic offline HTTP tests for `TcgDexFetch`
 - **Room Testing** (`androidx.room:room-testing:2.8.5` in `androidTestImplementation`) — `Room.inMemoryDatabaseBuilder` and `MigrationTestHelper`
@@ -37,36 +34,39 @@ Using Koin via BOM keeps DI lightweight, pure Kotlin, and fast to override in bo
 - **JaCoCo** (Gradle `jacoco` plugin) — local unit test code coverage reports
 
 ### E2E Smoke Testing Libraries (`androidTest`)
-- **Compose UI Test** (`androidx.compose.ui:ui-test-junit4`, already in `app/build.gradle.kts`) — drives the real `MainActivity` for the 1–2 E2E journeys
+- **Compose UI Test** (`androidx.compose.ui:ui-test-junit4`, already installed) — drives the real `MainActivity` for the 1–2 E2E journeys
 - **UI Automator** (`androidx.test.uiautomator:uiautomator:2.4.1`, optional) — only needed if an E2E test interacts with system permission dialogs (e.g., runtime Camera permission)
 
 ---
 
-## 3. Refactoring Prerequisites for Testability
+## 3. Refactoring & Infrastructure Checklist
 
-Before writing tests, make these small, behavior-preserving refactors so every unit is cleanly injectable via Koin:
+### Completed
+- [x] **Koin modules (`core/di/AppModules.kt`) & `TcgScannerApplication`**:
+  - `databaseModule`: `TcgScannerDatabase`, `CachedCardDao`, `CollectionCardDao`
+  - `networkModule`: `Json`, Ktor `HttpClient`, `TcgDexFetch`
+  - `preferencesModule`: `DataStore<Preferences>`, `UserPreferencesRepository`
+  - `mlModule`: `CardIndexLoader`, `CardEmbedderFactory`
+  - `repositoryModule`: `CollectionRepository`
+  - `viewModelModule`: `UserPreferencesViewModel`, `CollectionViewModel`, `CardScannerViewModel`, `CardDetailViewModel`
+- [x] **Core package layout**: `core/db`, `core/di`, `core/ml`.
+- [x] **Injectable platform/IO boundaries**:
+  - `UserPreferencesRepository` accepts `DataStore<Preferences>`.
+  - `TcgDexFetch` accepts `CachedCardDao`, `Json`, `HttpClient`, and `clock: () -> Long`.
+  - `CardEmbeddingEngine` & `CardEmbedderFactory` decouple `CardRecognizer` and `CardScannerViewModel` from LiteRT natives.
+  - `CardIndexLoader` decouples `CardScannerViewModel` from asset loading.
+  - `CollectionViewModel`, `UserPreferencesViewModel`, and `CardDetailViewModel` extend plain `ViewModel`.
 
-1. **Introduce Koin Modules & `TcgScannerApplication`**:
-   - `databaseModule`: provides `TcgScannerDatabase`, `CachedCardDao`, `CollectionCardDao`.
-   - `networkModule`: provides configured Ktor `HttpClient` and `TcgDexFetch`.
-   - `preferencesModule`: provides `DataStore<Preferences>` and `UserPreferencesRepository`.
-   - `mlModule`: provides `CardRepository`, `CardEmbeddingEngine` (`CardEmbedder` implementation), and `CardRecognizer` factory.
-   - `repositoryModule`: provides `CollectionRepository`.
-   - `viewModelModule`: provides `CollectionViewModel`, `UserPreferencesViewModel`, `CardScannerViewModel`, `CardDetailViewModel` (migrating from `AndroidViewModel` to plain `ViewModel` with constructor injection where Android `Application` isn't needed).
-   - Register `TcgScannerApplication` in `AndroidManifest.xml` and swap modules in instrumented tests via a custom `AndroidJUnitRunner` (`KoinTestApplication`).
-
-2. **Decouple Platform/IO Boundaries**:
-   - **`UserPreferencesRepository`**: Accept `DataStore<Preferences>` in the constructor instead of relying on a private `Context` delegate, enabling temporary test DataStores via `PreferenceDataStoreFactory`.
-   - **`TcgDexFetch`**: Accept `HttpClient` and `clock: () -> Long = System::currentTimeMillis` in the constructor so HTTP responses, retries/errors, and 24-hour TTL expiration are 100% deterministic.
-   - **`CardEmbedder` / `CardRecognizer`**: Extract a small `CardEmbeddingEngine` interface (`fun infer(input: FloatArray): FloatArray`) so `CardRecognizer` can be unit-tested on the JVM without native LiteRT binaries.
-   - **Collection Query & Pricing Logic**: Extract pure search/sort/filter and total-value aggregation helpers out of `CollectionScreen.kt` into a pure-Kotlin class (e.g., `CollectionQueryEngine`) so all query & pricing edge cases are covered by millisecond unit tests.
-   - **Room Schema Export**: Set `exportSchema = true` on `TcgScannerDatabase` and configure KSP `room.schemaLocation` (`$projectDir/schemas`) so `MigrationTestHelper` can validate `MIGRATION_1_2` and future migrations.
-
-3. **Shared Test Fakes & Harnesses** (`app/src/test/java/com/app/tcgscanner/fakes/`):
-   - `MainDispatcherRule` — swaps `Dispatchers.Main` with a `TestDispatcher` for ViewModel tests.
-   - `FakeCollectionCardDao` & `FakeCachedCardDao` — in-memory `MutableStateFlow`-backed DAO implementations.
-   - `FakeCardEmbeddingEngine` — returns deterministic synthetic embedding vectors.
-   - `TestCardFixtures` — reusable `CardMeta`, `CollectionCardEntity`, `CachedCardEntity`, and `TcgDexCardDto` builders.
+### Remaining Before Writing Tests
+- [ ] **Add test-only Gradle dependencies** (`koin-test`, `koin-test-junit4`, `kotlinx-coroutines-test`, `ktor-client-mock`, `room-testing`, and JaCoCo plugin).
+- [ ] **Extract `CollectionQueryEngine`**: Move the pure search, sort, filter, and total-value aggregation logic out of `CollectionScreen.kt` into a standalone Kotlin helper for direct unit testing.
+- [ ] **Enable Room schema export**: Set `exportSchema = true` on `TcgScannerDatabase` and configure KSP `room.schemaLocation` (`$projectDir/schemas`) so `MigrationTestHelper` can validate `MIGRATION_1_2` and future migrations.
+- [ ] **Custom Koin test runner** (`app/src/androidTest`): Add a `KoinTestApplication` + custom `AndroidJUnitRunner` so E2E tests can swap production modules with in-memory Room/DataStore modules cleanly.
+- [ ] **Shared test fakes & harnesses** (`app/src/test/java/com/app/tcgscanner/fakes/`):
+  - `MainDispatcherRule` — swaps `Dispatchers.Main` with a `TestDispatcher` for ViewModel tests.
+  - `FakeCollectionCardDao` & `FakeCachedCardDao` — in-memory `MutableStateFlow`-backed DAO implementations.
+  - `FakeCardEmbeddingEngine` — returns deterministic synthetic embedding vectors.
+  - `TestCardFixtures` — reusable `CardMeta`, `CollectionCardEntity`, `CachedCardEntity`, and `TcgDexCardDto` builders.
 
 ---
 
@@ -76,7 +76,7 @@ Before writing tests, make these small, behavior-preserving refactors so every u
 Fast JVM tests (no device/emulator required) covering all business logic, ViewModels, repositories, services, and DI configuration:
 
 1. **Koin Graph Verification (`KoinModulesTest`)**:
-   - Calls `appModule.verify(...)` to catch missing bindings or constructor mismatches at unit-test time.
+   - Verifies `appModules` (`core/di/AppModules.kt`) with Koin's `verify(...)` API to catch missing bindings or constructor mismatches at unit-test time.
 
 2. **Navigation Logic (`NavigatorTest`)**:
    - Switching between top-level tabs (`ScannerRoute`, `CollectionRoute`, `SettingsRoute`) preserves per-tab backstacks.
@@ -98,7 +98,7 @@ Fast JVM tests (no device/emulator required) covering all business logic, ViewMo
    - Room cache hit within 24h TTL skips network and populates memory cache.
    - Expired cache entry (`clock` advanced past 24h) triggers network refresh and updates Room.
    - Concurrent calls for the same `cardId` coalesce into a single HTTP request.
-   - HTTP 404 / 5xx / malformed response handling without crashing.
+   - HTTP 404 / 5xx / malformed response handling and stale cache fallback without crashing.
    - DTO mapping helpers (`resolveCardDetailInfo`, `resolveCardPricing` for Cardmarket & TCGplayer variants, `resolveImageUrl`).
 
 5. **User Preferences (`UserPreferencesRepositoryTest`, `UserPreferencesViewModelTest`)**:
@@ -109,7 +109,7 @@ Fast JVM tests (no device/emulator required) covering all business logic, ViewMo
 6. **ML Recognition & Image Math (`CardRecognizerTest`, `CardRepositoryTest`, `CardImageProcessorTest`)**:
    - IEEE-754 float16 (`halfToFloat`) decoding (normal, subnormal, zero, negative, special values).
    - 256-bit pHash Hamming distance & similarity calculation.
-   - Hybrid score formula (`embSim + 0.5 * phashSim`), `computeConfidence` & margin math, status thresholds (`RECOGNIZED`, `UNCERTAIN`, `NOT_RECOGNIZED`), and `topKIndices` ordering.
+   - Hybrid score formula (`embSim + 0.5 * phashSim`), `computeConfidence` & margin math, status thresholds (`RECOGNIZED`, `UNCERTAIN`, `NOT_RECOGNIZED`), `confidenceToPercent`, and `topKIndices` ordering.
    - `CardImageProcessor.rotate180` geometry correctness.
 
 ---
@@ -121,11 +121,11 @@ Focused SQLite tests running against the real Android SQLite engine using an in-
    - Verifies `MIGRATION_1_2` preserves existing `cached_cards` rows and creates `collection_cards` with all three indexes (`index_collection_cards_cardId`, `index_collection_cards_addedAtMs`, `index_collection_cards_setId`).
 
 2. **`CollectionCardDaoTest` & `CachedCardDaoTest`**:
-   - `observeAllWithPrice()` `LEFT JOIN` returns both priced and unpriced collection entries cleanly.
-   - Inserting the same `cardId` twice creates two independent rows with distinct `id` and independent `condition` updates.
+   - `CollectionCardDao.observeAll()` `LEFT JOIN` returns both priced and unpriced collection entries cleanly.
+   - Inserting the same `cardId` twice creates two independent rows with distinct `id` and independent `updateCondition` updates.
    - `backfillImageUrls` only fills missing URLs and leaves existing values intact.
-   - `deleteAll()` wipes the collection table completely.
-   - **Cache pruning invariant**: `pruneCacheKeepingCollected` evicts oldest non-collected cached cards beyond the 500-card limit while **never** deleting cached entries referenced by `collection_cards`.
+   - `clearAll()` wipes the collection table completely.
+   - **Cache pruning invariant**: `CachedCardDao.pruneToLimit(maxEntries)` evicts oldest non-collected cached cards beyond the limit while **never** deleting cached entries referenced by `collection_cards`.
 
 ---
 
@@ -159,17 +159,16 @@ Once implemented, tests will be executed with:
 ./gradlew :app:connectedDebugAndroidTest
 
 # Run only database instrumented tests
-./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.app.tcgscanner.db
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.app.tcgscanner.core.db
 ```
 
 On Windows PowerShell/CMD, replace `./gradlew` with `.\gradlew.bat`.
 
 ---
 
-## 6. Suggested Implementation Order (When Ready)
+## 6. Next Implementation Steps
 
-1. Add Koin (`4.2.2`), Coroutines Test, Ktor Mock, Room Testing, and JaCoCo dependencies to `gradle/libs.versions.toml` and `app/build.gradle.kts`.
-2. Wire Koin modules + `TcgScannerApplication` and apply the small constructor-injection refactors (`UserPreferencesRepository`, `TcgDexFetch`, `CardEmbeddingEngine`, `CollectionQueryEngine`).
-3. Implement `app/src/test` unit tests + `KoinModulesTest`.
-4. Implement `app/src/androidTest` Room DAO & `MIGRATION_1_2` tests.
-5. Implement the 1–2 `app/src/androidTest` E2E smoke tests and verify coverage with JaCoCo.
+1. Add test-only dependencies (`koin-test`, `koin-test-junit4`, `kotlinx-coroutines-test`, `ktor-client-mock`, `room-testing`, JaCoCo) to `gradle/libs.versions.toml` and `app/build.gradle.kts`, extract `CollectionQueryEngine`, and enable Room schema export.
+2. Implement `app/src/test` fakes & unit tests (including `KoinModulesTest`).
+3. Implement `app/src/androidTest` Room DAO & `MIGRATION_1_2` tests.
+4. Implement the 1–2 `app/src/androidTest` E2E smoke tests and verify coverage with JaCoCo.

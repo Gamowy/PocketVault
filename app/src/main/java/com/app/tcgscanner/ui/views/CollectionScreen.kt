@@ -75,12 +75,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
-import com.app.tcgscanner.db.CollectionCardEntity
-import com.app.tcgscanner.db.CollectionCardWithPrice
+import com.app.tcgscanner.core.db.CollectionCardEntity
+import com.app.tcgscanner.core.db.CollectionCardWithPrice
 import com.app.tcgscanner.models.CardCondition
 import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMeta
@@ -112,6 +111,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private data class SetFilterOption(
     val setId: String,
@@ -166,8 +167,8 @@ fun EntryProviderScope<NavKey>.collectionSection(
     }
 
     entry<CardDetailRoute> { key ->
-        val viewModel: CardDetailViewModel = viewModel(
-            factory = CardDetailViewModel.Factory(key),
+        val viewModel: CardDetailViewModel = koinViewModel(
+            parameters = { parametersOf(key) },
         )
         val uiState by scannerState.collectAsStateWithLifecycle()
         val route = viewModel.route

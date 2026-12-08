@@ -1,11 +1,9 @@
 package com.app.tcgscanner.viewmodels
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.app.tcgscanner.db.CollectionCardEntity
-import com.app.tcgscanner.db.CollectionCardWithPrice
-import com.app.tcgscanner.db.TcgScannerDatabase
+import com.app.tcgscanner.core.db.CollectionCardEntity
+import com.app.tcgscanner.core.db.CollectionCardWithPrice
 import com.app.tcgscanner.models.CardCondition
 import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMeta
@@ -21,10 +19,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class CollectionViewModel(app: Application) : AndroidViewModel(app) {
-    private val repository = CollectionRepository(
-        collectionCardDao = TcgScannerDatabase.getInstance(app).collectionCardDao(),
-    )
+class CollectionViewModel(
+    private val repository: CollectionRepository,
+) : ViewModel() {
 
     val collectionCards: StateFlow<List<CollectionCardWithPrice>> = repository.observeAll()
         .stateIn(

@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -49,6 +48,7 @@ import com.app.tcgscanner.viewmodels.CardScannerViewModel
 import com.app.tcgscanner.viewmodels.CollectionViewModel
 import com.google.ai.edge.litert.Accelerator
 import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun TcgScannerApp(
@@ -58,8 +58,8 @@ fun TcgScannerApp(
     onAppLanguageSelected: (AppLanguage) -> Unit = {},
     onPricingProviderSelected: (PricingProvider) -> Unit = {},
 ) {
-    val scannerViewModel: CardScannerViewModel = viewModel()
-    val collectionViewModel: CollectionViewModel = viewModel()
+    val scannerViewModel: CardScannerViewModel = koinViewModel()
+    val collectionViewModel: CollectionViewModel = koinViewModel()
     val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()

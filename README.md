@@ -46,6 +46,7 @@ An Android application for real-time, on-device **Pokémon Trading Card Game (TC
 | :--- | :--- |
 | **Language & Build** | Kotlin `2.4.10`, Android Gradle Plugin `9.5.3`, KSP `2.3.15`, Gradle Version Catalog |
 | **UI & Navigation** | Jetpack Compose (BOM `2026.02.01`), Material 3, Navigation 3 (`1.2.2`), Coil 3 (`3.3.0`) |
+| **Dependency Injection** | Koin (`4.2.2`, `koin-bom`, `koin-android`, `koin-androidx-compose`) |
 | **Camera & ML** | CameraX (`1.7.0` with `camera-compose`), LiteRT (`2.3.0`, CPU + GPU) |
 | **Persistence** | Room (`2.8.5`, DB v2 with `MIGRATION_1_2`), Jetpack DataStore Preferences (`1.3.0`) |
 | **Networking** | Ktor Client (`3.6.2` OkHttp + Content Negotiation), Kotlinx Serialization (`1.9.0`), TCGdex API |
@@ -65,17 +66,21 @@ app/src/main/
 │   └── model_info.json          # Model & index specification
 ├── java/com/app/tcgscanner/
 │   ├── MainActivity.kt          # Edge-to-edge host activity & theme/locale wiring
-│   ├── db/                      # Room database, entities, DAOs & MIGRATION_1_2
+│   ├── TcgScannerApplication.kt # Application class initializing Koin DI
+│   ├── core/
+│   │   ├── db/                  # Room database, entities, DAOs & MIGRATION_1_2
+│   │   ├── di/                  # Koin dependency injection modules
+│   │   └── ml/                  # CardEmbedder, CardRecognizer, CardImageProcessor & reference script
 │   ├── models/                  # Domain models (recognition, pricing, condition, filters, prefs)
 │   ├── repositories/            # CardRepository, CollectionRepository, UserPreferencesRepository
-│   ├── services/                # CardEmbedder, CardRecognizer, TcgDexFetch
+│   ├── services/                # TcgDexFetch (TCGdex REST client & 24h cache)
 │   ├── ui/
 │   │   ├── TcgScannerApp.kt     # Root scaffold, floating nav bar & Nav3 entry graph
 │   │   ├── components/          # Viewfinder, pricing cards, Pokédex chrome, AppLogo & custom icons
 │   │   ├── navigation/          # NavigationState, Navigator, serializable NavKey routes
 │   │   ├── theme/               # Pokémon TCG Material 3 color, shape & typography tokens
 │   │   └── views/               # ScannerScreen, ScanResultScreen, CollectionScreen, CardDetailScreen, SettingsScreen & AboutScreen
-│   ├── utils/                   # CameraCaptureUtils, CardImageProcessor
+│   ├── utils/                   # CameraCaptureUtils
 │   └── viewmodels/              # CardScannerViewModel, CollectionViewModel, UserPreferencesViewModel, CardDetailViewModel
 └── res/                         # Adaptive/monochrome launcher icons, EN & PL string resources
 docs/
@@ -118,7 +123,7 @@ docs/
 
 ## Testing
 
-The planned testing architecture (Koin DI setup, local JVM unit tests, in-memory Room database tests, and focused E2E smoke tests) is documented in [docs/testing.md](docs/testing.md).
+Koin dependency injection (`core/di/AppModules.kt`) and injectable service/repository boundaries are already in place. The planned test suites (local JVM unit tests, in-memory Room database tests, and 1–2 focused E2E smoke tests) are documented in [docs/testing.md](docs/testing.md).
 
 ---
 

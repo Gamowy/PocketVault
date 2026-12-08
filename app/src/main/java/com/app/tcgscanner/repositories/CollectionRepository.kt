@@ -1,8 +1,8 @@
 package com.app.tcgscanner.repositories
 
-import com.app.tcgscanner.db.CollectionCardDao
-import com.app.tcgscanner.db.CollectionCardEntity
-import com.app.tcgscanner.db.CollectionCardWithPrice
+import com.app.tcgscanner.core.db.CollectionCardDao
+import com.app.tcgscanner.core.db.CollectionCardEntity
+import com.app.tcgscanner.core.db.CollectionCardWithPrice
 import com.app.tcgscanner.models.CardCondition
 import kotlinx.coroutines.flow.Flow
 

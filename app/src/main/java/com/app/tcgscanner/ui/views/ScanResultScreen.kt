@@ -77,7 +77,7 @@ import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.models.TcgPlayerVariantType
 import com.app.tcgscanner.models.formatCardPrice
-import com.app.tcgscanner.services.CardRecognizer
+import com.app.tcgscanner.core.ml.CardRecognizer
 import com.app.tcgscanner.ui.components.CardPricingStrip
 import com.app.tcgscanner.ui.components.CardScannerIcons
 import com.app.tcgscanner.ui.components.Chip

@@ -1,8 +1,8 @@
 package com.app.tcgscanner.services
 
 import android.util.Log
-import com.app.tcgscanner.db.CachedCardDao
-import com.app.tcgscanner.db.CachedCardEntity
+import com.app.tcgscanner.core.db.CachedCardDao
+import com.app.tcgscanner.core.db.CachedCardEntity
 import com.app.tcgscanner.models.CardDetailInfo
 import com.app.tcgscanner.models.CardMarketPriceVariant
 import com.app.tcgscanner.models.CardMarketPricing
@@ -113,34 +113,20 @@ data class TcgDexTcgPlayerVariantDto(
 
 class TcgDexFetch(
     private val cachedCardDao: CachedCardDao? = null,
+    private val jsonCodec: Json = createDefaultJsonCodec(),
+    private val client: HttpClient = createDefaultHttpClient(jsonCodec),
     private val language: String = "en",
     private val cacheTtlMs: Long = CACHE_TTL_MS,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private data class MemoryCacheEntry(
         val card: TcgDexCardDto,
         val fetchedAtMs: Long,
     )
 
-    private val jsonCodec = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
-
     private val memoryCache = ConcurrentHashMap<String, MemoryCacheEntry>()
     private val inFlightRequests = ConcurrentHashMap<String, CompletableDeferred<TcgDexCardDto?>>()
     private val cacheGeneration = AtomicLong(0L)
-
-    private val client = HttpClient(OkHttp) {
-        engine {
-            config {
-                connectTimeout(10, TimeUnit.SECONDS)
-                readTimeout(15, TimeUnit.SECONDS)
-            }
-        }
-        install(ContentNegotiation) {
-            json(jsonCodec)
-        }
-    }
 
     fun observeCachedCardCount(): Flow<Int> = cachedCardDao?.observeCount() ?: flowOf(0)
 
@@ -160,7 +146,7 @@ class TcgDexFetch(
         forceRefresh: Boolean = false,
     ): TcgDexCardDto? {
         val startGeneration = cacheGeneration.get()
-        val now = System.currentTimeMillis()
+        val now = clock()
         if (!forceRefresh) {
             memoryCache[cardId]?.let { entry ->
                 if (now - entry.fetchedAtMs < cacheTtlMs) {
@@ -180,7 +166,7 @@ class TcgDexFetch(
                 fetchFromDiskOrNetwork(
                     cardId = cardId,
                     forceRefresh = forceRefresh,
-                    now = System.currentTimeMillis(),
+                    now = clock(),
                     startGeneration = startGeneration,
                 )
             }
@@ -243,7 +229,7 @@ class TcgDexFetch(
         }.getOrNull()
 
         if (networkCard != null) {
-            val fetchedAt = System.currentTimeMillis()
+            val fetchedAt = clock()
             if (cacheGeneration.get() == startGeneration) {
                 memoryCache[cardId] = MemoryCacheEntry(card = networkCard, fetchedAtMs = fetchedAt)
                 if (dao != null) {
@@ -270,6 +256,24 @@ class TcgDexFetch(
         private const val MAX_CACHED_CARDS = 500
         private const val TAG = "TcgDexFetch"
         private const val BASE_URL = "https://api.tcgdex.net/v2"
+
+        fun createDefaultJsonCodec(): Json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        fun createDefaultHttpClient(jsonCodec: Json = createDefaultJsonCodec()): HttpClient =
+            HttpClient(OkHttp) {
+                engine {
+                    config {
+                        connectTimeout(10, TimeUnit.SECONDS)
+                        readTimeout(15, TimeUnit.SECONDS)
+                    }
+                }
+                install(ContentNegotiation) {
+                    json(jsonCodec)
+                }
+            }
     }
 }
 
