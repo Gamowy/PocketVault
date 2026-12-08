@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -171,7 +172,8 @@ fun PokedexScreenHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = 66.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -326,15 +328,11 @@ fun TcgFloatingNavBar(
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
     }
-    val activePillColor = if (darkSurface) {
-        TcgTheme.colors.pokeballRed.copy(alpha = 0.24f)
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
+    val activePillColor = TcgTheme.colors.pokeballRed.copy(alpha = 0.24f)
     val activeContentColor = if (darkSurface) {
         Color.White
     } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onSurface
     }
     val inactiveContentColor = if (darkSurface) {
         Color.White.copy(alpha = 0.62f)

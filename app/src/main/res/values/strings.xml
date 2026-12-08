@@ -147,6 +147,7 @@
     <string name="pricing_dash" translatable="false">—</string>
 
     <!-- Settings & about screens -->
+    <string name="settings_header_subtitle">App preferences</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_preferences">Preferences</string>
     <string name="settings_section_info">Application</string>
@@ -183,6 +184,7 @@
     <string name="about_feature_ai">On-device LiteRT Model</string>
     <string name="about_feature_database">Card Data &amp; Artwork From TCGdex</string>
     <string name="about_feature_pricing">Card Prices from CardMarket &amp; TCGPlayer</string>
+    <string name="about_feature_collection">Collection Stored on Your Device</string>
     <string name="about_feature_offline">Fast Card Scan</string>
 
     <!-- Recognition & model errors -->

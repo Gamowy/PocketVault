@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Image
@@ -78,7 +79,7 @@ import com.app.tcgscanner.models.AppLanguage
 import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
-import com.app.tcgscanner.ui.components.PokeballEmblem
+import com.app.tcgscanner.ui.components.AppLogo
 import com.app.tcgscanner.ui.components.PokedexScreenHeader
 import com.app.tcgscanner.ui.components.TcgBackdrop
 import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
@@ -151,6 +152,7 @@ fun SettingsScreen(
             Column(modifier = Modifier.fillMaxSize()) {
             PokedexScreenHeader(
                 title = stringResource(R.string.nav_settings),
+                subtitle = stringResource(R.string.settings_header_subtitle),
             )
 
             Column(
@@ -535,7 +537,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            PokeballEmblem(modifier = Modifier.size(40.dp))
+                            AppLogo(modifier = Modifier.size(42.dp))
 
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -1009,7 +1011,7 @@ fun AboutScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PokeballEmblem(modifier = Modifier.size(68.dp))
+                        AppLogo(modifier = Modifier.size(76.dp))
 
                         Text(
                             text = stringResource(R.string.app_name),
@@ -1042,6 +1044,11 @@ fun AboutScreen(
                         icon = Icons.Outlined.Sell,
                         accent = TcgTheme.colors.scanSuccess,
                         label = stringResource(R.string.about_feature_pricing),
+                    )
+                    AboutFeatureRow(
+                        icon = Icons.Outlined.CollectionsBookmark,
+                        accent = TcgTheme.colors.cardBackBlue,
+                        label = stringResource(R.string.about_feature_collection),
                     )
                     AboutFeatureRow(
                         icon = Icons.Outlined.Bolt,

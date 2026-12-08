@@ -134,6 +134,7 @@
     <string name="pricing_low_chip_format">Min.: %1$s</string>
 
     <!-- Settings & about screens -->
+    <string name="settings_header_subtitle">Preferencje aplikacji</string>
     <string name="settings_section_appearance">Wygląd</string>
     <string name="settings_section_preferences">Preferencje</string>
     <string name="settings_section_info">Aplikacja</string>
@@ -170,6 +171,7 @@
     <string name="about_feature_ai">Lokalny model LiteRT na urządzeniu</string>.
     <string name="about_feature_database">Dane o kartach i grafiki z TCGdex</string>
     <string name="about_feature_pricing">Ceny kart z CardMarket i TCGPlayer</string>
+    <string name="about_feature_collection">Kolekcja przechowywana na urządzeniu</string>
     <string name="about_feature_offline">Szybki skan kart</string>
 
     <!-- Recognition & model errors -->
