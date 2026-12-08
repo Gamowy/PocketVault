@@ -10,7 +10,8 @@
     <string name="action_retry">Retry</string>
 
     <!-- Scanner screen -->
-    <string name="scanner_align_hint">Align Pokémon card inside the frame • Tap to focus</string>
+    <string name="scanner_align_hint">Align Card inside the frame • Tap to focus</string>
+    <string name="scanner_live_badge">SCAN CARD</string>
     <string name="scanner_capture_failed">Failed to capture card photo</string>
     <string name="scanner_enable_flashlight">Enable flashlight</string>
     <string name="scanner_disable_flashlight">Disable flashlight</string>
@@ -26,29 +27,42 @@
     <!-- Scan result screen -->
     <string name="scan_result_title">Scan Result</string>
     <string name="scan_result_loading_model">Loading LiteRT model…</string>
-    <string name="scan_result_matching">Running LiteRT (%1$s) + pHash matching…</string>
+    <string name="scan_result_matching">Scanning card…</string>
     <string name="scan_result_candidates">Top 5 Candidates</string>
     <string name="scan_result_candidates_uncertain">Top 5 Candidates (Select the matching card)</string>
     <string name="action_back_to_scanner">Back to Scanner</string>
     <string name="scan_status_recognized">Card Recognized</string>
     <string name="scan_status_uncertain">Uncertain Match — Check Top 5</string>
     <string name="scan_status_not_recognized">Not Recognized</string>
-    <string name="scan_result_scores">Confidence: %1$.3f • Margin: %2$.3f • Hybrid: %3$.3f</string>
+    <string name="scan_result_scores">Confidence: %1$d%%</string>
     <string name="scan_result_diagnostics">Orientation: %1$d° • Inset: %2$d%% • %3$s (%4$d ms)</string>
+    <string name="scan_result_diag_orientation" translatable="false">%1$d°</string>
+    <string name="scan_result_diag_inset" translatable="false">%1$d%%</string>
+    <string name="scan_result_diag_perf" translatable="false">%1$s • %2$d ms</string>
     <string name="action_open_card_details">Open Card Details</string>
     <string name="cd_card_image">Image of %1$s</string>
     <string name="scan_result_image_unavailable">Card image unavailable</string>
-    <string name="candidate_supporting_format">%1$s (%2$s #%3$s) • hybrid %4$.3f (emb %5$.2f, pHash %6$.2f)</string>
-    <string name="card_set_format" translatable="false">%1$s (%2$s • #%3$s)</string>
+    <string name="candidate_supporting_format">%1$s • %2$d%%</string>
+    <string name="card_set_format" translatable="false">%1$s</string>
+    <string name="card_number_format" translatable="false">#%1$s</string>
     <string name="candidate_rank_format" translatable="false">#%1$d</string>
 
     <!-- Collection & card detail screens -->
     <string name="collection_card_title">Card %1$s</string>
     <string name="collection_card_subtitle">Tap to open card details</string>
+    <string name="collection_count_format">%1$d cards</string>
+    <string name="collection_binder_subtitle">Pokémon TCG Vault</string>
     <string name="card_detail_title">Card Detail</string>
     <string name="card_detail_id">Card ID: %1$s</string>
+    <string name="card_detail_set_label">Set</string>
+    <string name="card_detail_set_code_label">Set code</string>
+    <string name="card_detail_number_label">Number</string>
+    <string name="card_detail_id_label">Card ID</string>
 
     <!-- Settings & about screens -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_preferences">Preferences</string>
+    <string name="settings_section_info">Application</string>
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_dialog_title">Choose theme</string>
     <string name="settings_theme_system">System default</string>
@@ -61,9 +75,12 @@
     <string name="settings_language_polish">Polish</string>
     <string name="action_cancel">Cancel</string>
     <string name="settings_about_title">About TcgScanner</string>
-    <string name="settings_about_subtitle">Model version &amp; navigation info</string>
+    <string name="settings_about_subtitle">Info about app</string>
     <string name="about_title">About</string>
     <string name="about_description">App to scan cards and track your collection.</string>
+    <string name="about_feature_ai">On-device LiteRT</string>
+    <string name="about_feature_database">TCGdex Artwork</string>
+    <string name="about_feature_offline">Fast Card Scan</string>
 
     <!-- Recognition & model errors -->
     <string name="error_load_card_database">Failed to load card database</string>

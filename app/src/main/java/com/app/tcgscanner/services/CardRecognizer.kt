@@ -8,6 +8,9 @@ import com.app.tcgscanner.models.RecognitionStatus
 import com.app.tcgscanner.repositories.CardIndexData
 import com.app.tcgscanner.utils.CardImageProcessor
 import java.lang.Long.bitCount
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /**
  * Combines LiteRT [CardEmbedder] embeddings and 256-bit pHash similarity
@@ -57,12 +60,14 @@ class CardRecognizer(
 
         val topIndices = topKIndices(winner.hybrid, topK)
         val topMatches = topIndices.map { idx ->
+            val (candidateConfidence, _) = computeConfidenceForIndex(winner.hybrid, idx)
             CardMatch(
                 card = index.cards[idx],
                 row = idx,
                 hybridScore = winner.hybrid[idx],
                 embSim = winner.embSim[idx],
                 phashSim = winner.phashSim[idx],
+                confidence = candidateConfidence,
             )
         }
 
@@ -154,15 +159,20 @@ class CardRecognizer(
                 bestIdx = i
             }
         }
-        val bestName = index.cards[bestIdx].name
+        return computeConfidenceForIndex(hybrid, bestIdx)
+    }
+
+    private fun computeConfidenceForIndex(hybrid: FloatArray, targetIdx: Int): Pair<Float, Float> {
+        val targetVal = hybrid[targetIdx]
+        val targetName = index.cards[targetIdx].name
         var otherBest = Float.NEGATIVE_INFINITY
         for (i in hybrid.indices) {
-            if (index.cards[i].name != bestName && hybrid[i] > otherBest) {
+            if (index.cards[i].name != targetName && hybrid[i] > otherBest) {
                 otherBest = hybrid[i]
             }
         }
-        val margin = bestVal - otherBest
-        return (bestVal + margin) to margin
+        val margin = targetVal - otherBest
+        return (targetVal + margin) to margin
     }
 
     private fun topKIndices(scores: FloatArray, k: Int): List<Int> {
@@ -193,5 +203,16 @@ class CardRecognizer(
         const val PHASH_WEIGHT = 0.5f
         const val CONF_HIGH = 1.06f
         const val CONF_LOW = 0.92f
+
+        /**
+         * Converts raw confidence (`bestHybrid + margin`) to a 0..100 percentage
+         * calibrated to [CONF_LOW] (50%) and [CONF_HIGH] (80%).
+         */
+        fun confidenceToPercent(confidence: Float): Int {
+            if (!confidence.isFinite()) return 0
+            val slope = ln(4.0) / (CONF_HIGH - CONF_LOW)
+            val probability = 1.0 / (1.0 + exp(-slope * (confidence - CONF_LOW)))
+            return (probability * 100.0).roundToInt().coerceIn(0, 100)
+        }
     }
 }

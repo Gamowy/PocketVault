@@ -12,12 +12,17 @@ import androidx.camera.core.TorchState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.viewfinder.compose.MutableCoordinateTransformer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,9 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,6 +55,8 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.theme.TcgTheme
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 data class CameraHardwareState(
     val camera: Camera? = null,
@@ -71,6 +84,7 @@ fun CameraScannerViewfinder(
     var hasBackCamera by remember { mutableStateOf(false) }
     var hasFrontCamera by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var focusTapOffset by remember { mutableStateOf<Offset?>(null) }
     val coordinateTransformer = remember { MutableCoordinateTransformer() }
 
     val preview = remember {
@@ -175,6 +189,7 @@ fun CameraScannerViewfinder(
                     .fillMaxSize()
                     .pointerInput(request, boundCamera) {
                         detectTapGestures { offset ->
+                            focusTapOffset = offset
                             val surfaceCoords = with(coordinateTransformer) {
                                 offset.transform()
                             }
@@ -193,13 +208,19 @@ fun CameraScannerViewfinder(
             )
         }
 
-        CardFrameGuide(
+        ScannerHudOverlay(
             accentColor = TcgTheme.colors.tcgGold,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth(0.76f)
-                .aspectRatio(2.5f / 3.5f),
+            modifier = Modifier.fillMaxSize(),
         )
+
+        focusTapOffset?.let { tapOffset ->
+            FocusReticleOverlay(
+                center = tapOffset,
+                accentColor = TcgTheme.colors.tcgGold,
+                onFinished = { focusTapOffset = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         errorMessage?.let { message ->
             Surface(
@@ -221,40 +242,167 @@ fun CameraScannerViewfinder(
 }
 
 @Composable
-private fun CardFrameGuide(
+private fun ScannerHudOverlay(
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier) {
-        val cornerRadiusPx = 18.dp.toPx()
-        val strokeWidthPx = 3.dp.toPx()
-        val bracketLength = size.minDimension * 0.14f
+    val infiniteTransition = rememberInfiniteTransition(label = "scannerBeam")
+    val scanProgress by infiniteTransition.animateFloat(
+        initialValue = 0.06f,
+        targetValue = 0.94f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "scanBeamProgress",
+    )
 
+    Canvas(
+        modifier = modifier.graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        },
+    ) {
+        val frameWidth = size.width * 0.76f
+        val frameHeight = (frameWidth / POKEMON_CARD_ASPECT_RATIO).coerceAtMost(size.height * 0.68f)
+        val clampedWidth = frameHeight * POKEMON_CARD_ASPECT_RATIO
+        val left = (size.width - clampedWidth) / 2f
+        val top = ((size.height - frameHeight) / 2f) - 12.dp.toPx()
+        val cornerRadiusPx = 18.dp.toPx()
+        val frameSize = Size(clampedWidth, frameHeight)
+        val topLeft = Offset(left, top)
+
+        // Dimmed outside scrim with clear card cutout
+        drawRect(color = Color.Black.copy(alpha = 0.46f))
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.28f),
-            topLeft = Offset.Zero,
-            size = size,
+            color = Color.Transparent,
+            topLeft = topLeft,
+            size = frameSize,
             cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-            style = Stroke(width = 1.5.dp.toPx()),
+            blendMode = BlendMode.Clear,
         )
 
-        val w = size.width
-        val h = size.height
+        // Subtle inner card outline
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.24f),
+            topLeft = topLeft,
+            size = frameSize,
+            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+            style = Stroke(width = 1.25.dp.toPx()),
+        )
 
-        // Top-left bracket
-        drawLine(accentColor, Offset(0f, bracketLength), Offset(0f, 0f), strokeWidthPx, StrokeCap.Round)
-        drawLine(accentColor, Offset(0f, 0f), Offset(bracketLength, 0f), strokeWidthPx, StrokeCap.Round)
+        // Animated yellow scanning line inside the card frame
+        val beamY = top + (frameHeight * scanProgress)
+        drawLine(
+            color = accentColor,
+            start = Offset(left + 10.dp.toPx(), beamY),
+            end = Offset(left + clampedWidth - 10.dp.toPx(), beamY),
+            strokeWidth = 2.5.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
 
-        // Top-right bracket
-        drawLine(accentColor, Offset(w - bracketLength, 0f), Offset(w, 0f), strokeWidthPx, StrokeCap.Round)
-        drawLine(accentColor, Offset(w, 0f), Offset(w, bracketLength), strokeWidthPx, StrokeCap.Round)
+        // Precision rounded gold corner brackets with subtle glow
+        val bracketLen = clampedWidth * 0.14f
+        val r = cornerRadiusPx
+        val glowStroke = Stroke(
+            width = 7.dp.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+        val mainStroke = Stroke(
+            width = 3.2.dp.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
 
-        // Bottom-left bracket
-        drawLine(accentColor, Offset(0f, h - bracketLength), Offset(0f, h), strokeWidthPx, StrokeCap.Round)
-        drawLine(accentColor, Offset(0f, h), Offset(bracketLength, h), strokeWidthPx, StrokeCap.Round)
+        val right = left + clampedWidth
+        val bottom = top + frameHeight
 
-        // Bottom-right bracket
-        drawLine(accentColor, Offset(w - bracketLength, h), Offset(w, h), strokeWidthPx, StrokeCap.Round)
-        drawLine(accentColor, Offset(w, h - bracketLength), Offset(w, h), strokeWidthPx, StrokeCap.Round)
+        val corners = listOf(
+            // Top-left
+            Path().apply {
+                moveTo(left, top + bracketLen)
+                lineTo(left, top + r)
+                quadraticTo(left, top, left + r, top)
+                lineTo(left + bracketLen, top)
+            },
+            // Top-right
+            Path().apply {
+                moveTo(right - bracketLen, top)
+                lineTo(right - r, top)
+                quadraticTo(right, top, right, top + r)
+                lineTo(right, top + bracketLen)
+            },
+            // Bottom-left
+            Path().apply {
+                moveTo(left, bottom - bracketLen)
+                lineTo(left, bottom - r)
+                quadraticTo(left, bottom, left + r, bottom)
+                lineTo(left + bracketLen, bottom)
+            },
+            // Bottom-right
+            Path().apply {
+                moveTo(right - bracketLen, bottom)
+                lineTo(right - r, bottom)
+                quadraticTo(right, bottom, right, bottom - r)
+                lineTo(right, bottom - bracketLen)
+            },
+        )
+
+        corners.forEach { cornerPath ->
+            drawPath(path = cornerPath, color = accentColor.copy(alpha = 0.24f), style = glowStroke)
+            drawPath(path = cornerPath, color = accentColor, style = mainStroke)
+        }
+
+        // Tiny side alignment ticks at horizontal midpoint
+        val midY = top + frameHeight / 2f
+        val tickLen = 7.dp.toPx()
+        drawLine(
+            color = Color.White.copy(alpha = 0.5f),
+            start = Offset(left - tickLen - 4.dp.toPx(), midY),
+            end = Offset(left - 4.dp.toPx(), midY),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.5f),
+            start = Offset(right + 4.dp.toPx(), midY),
+            end = Offset(right + tickLen + 4.dp.toPx(), midY),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun FocusReticleOverlay(
+    center: Offset,
+    accentColor: Color,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scale = remember(center) { Animatable(1.35f) }
+    val alpha = remember(center) { Animatable(1f) }
+
+    LaunchedEffect(center) {
+        scale.animateTo(1f, animationSpec = tween(durationMillis = 220))
+        delay(550.milliseconds)
+        alpha.animateTo(0f, animationSpec = tween(durationMillis = 260))
+        onFinished()
+    }
+
+    Canvas(modifier = modifier) {
+        val radius = 26.dp.toPx() * scale.value
+        val reticleColor = accentColor.copy(alpha = alpha.value)
+        drawCircle(
+            color = reticleColor,
+            radius = radius,
+            center = center,
+            style = Stroke(width = 2.dp.toPx()),
+        )
+        drawCircle(
+            color = reticleColor.copy(alpha = alpha.value * 0.6f),
+            radius = 3.dp.toPx(),
+            center = center,
+        )
     }
 }

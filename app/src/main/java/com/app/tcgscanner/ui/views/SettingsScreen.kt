@@ -1,48 +1,57 @@
 package com.app.tcgscanner.ui.views
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -52,9 +61,14 @@ import com.app.tcgscanner.R
 import com.app.tcgscanner.models.AppLanguage
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
+import com.app.tcgscanner.ui.components.PokeballEmblem
+import com.app.tcgscanner.ui.components.PokedexScreenHeader
+import com.app.tcgscanner.ui.components.TcgBackdrop
+import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.AboutRoute
 import com.app.tcgscanner.ui.navigation.SettingsRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
+import com.app.tcgscanner.ui.theme.TcgTheme
 
 fun EntryProviderScope<NavKey>.settingsSection(
     userPreferences: UserPreferences,
@@ -79,7 +93,6 @@ fun EntryProviderScope<NavKey>.settingsSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     userPreferences: UserPreferences,
@@ -88,176 +101,411 @@ fun SettingsScreen(
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
-    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
-
-    Scaffold(
+    TcgBackdrop(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_settings)) },
+        accentColor = TcgTheme.colors.pokeballRed,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PokedexScreenHeader(
+                title = stringResource(R.string.nav_settings),
             )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showThemeDialog = true },
-            ) {
-                ListItem(
-                    leadingContent = {
-                        Icon(
-                            imageVector = when (userPreferences.themeMode) {
-                                ThemeMode.SYSTEM -> Icons.Outlined.BrightnessAuto
-                                ThemeMode.LIGHT -> Icons.Outlined.LightMode
-                                ThemeMode.DARK -> Icons.Outlined.DarkMode
-                            },
-                            contentDescription = null,
-                        )
-                    },
-                    headlineContent = { Text(stringResource(R.string.settings_theme_title)) },
-                    supportingContent = { Text(stringResource(userPreferences.themeMode.labelResId())) },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
-                )
-            }
 
-            Card(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showLanguageDialog = true },
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                ListItem(
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Outlined.Language,
-                            contentDescription = null,
-                        )
-                    },
-                    headlineContent = { Text(stringResource(R.string.settings_language_title)) },
-                    supportingContent = { Text(stringResource(userPreferences.appLanguage.labelResId())) },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
-                )
-            }
+                // Appearance Section with Visual Theme Swatches
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsSectionTitle(
+                        title = stringResource(R.string.settings_section_appearance),
+                        accent = TcgTheme.colors.tcgGold,
+                    )
 
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = dropUnlessResumed(block = onAboutClick)),
-            ) {
-                ListItem(
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = null,
-                        )
-                    },
-                    headlineContent = { Text(stringResource(R.string.settings_about_title)) },
-                    supportingContent = { Text(stringResource(R.string.settings_about_subtitle)) },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
-                )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_theme_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectableGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                ThemeMode.entries.forEach { mode ->
+                                    ThemeChoiceTile(
+                                        mode = mode,
+                                        selected = mode == userPreferences.themeMode,
+                                        onClick = { onThemeModeSelected(mode) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Preferences Section with One-Tap Language Selector
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsSectionTitle(
+                        title = stringResource(R.string.settings_section_preferences),
+                        accent = TcgTheme.colors.holoAccent,
+                    )
+
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    tint = TcgTheme.colors.holoAccent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_language_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier.selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                AppLanguage.entries.forEach { language ->
+                                    LanguageOptionRow(
+                                        language = language,
+                                        selected = language == userPreferences.appLanguage,
+                                        onClick = { onAppLanguageSelected(language) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Application / About Section
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsSectionTitle(
+                        title = stringResource(R.string.settings_section_info),
+                        accent = TcgTheme.colors.pokeballRed,
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clickable(onClick = dropUnlessResumed(block = onAboutClick)),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.25.dp, rememberHoloBorderBrush(alpha = 0.45f)),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            PokeballEmblem(modifier = Modifier.size(40.dp))
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_about_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_about_subtitle),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
+}
 
-    if (showThemeDialog) {
-        PreferenceChoiceDialog(
-            title = stringResource(R.string.settings_theme_dialog_title),
-            options = ThemeMode.entries,
-            selectedOption = userPreferences.themeMode,
-            labelForOption = { stringResource(it.labelResId()) },
-            onOptionSelected = { mode ->
-                onThemeModeSelected(mode)
-                showThemeDialog = false
-            },
-            onDismiss = { showThemeDialog = false },
+@Composable
+private fun SettingsSectionTitle(
+    title: String,
+    accent: Color,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(start = 4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(accent),
         )
-    }
-
-    if (showLanguageDialog) {
-        PreferenceChoiceDialog(
-            title = stringResource(R.string.settings_language_dialog_title),
-            options = AppLanguage.entries,
-            selectedOption = userPreferences.appLanguage,
-            labelForOption = { stringResource(it.labelResId()) },
-            onOptionSelected = { language ->
-                onAppLanguageSelected(language)
-                showLanguageDialog = false
-            },
-            onDismiss = { showLanguageDialog = false },
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun <T> PreferenceChoiceDialog(
-    title: String,
-    options: List<T>,
-    selectedOption: T,
-    labelForOption: @Composable (T) -> String,
-    onOptionSelected: (T) -> Unit,
-    onDismiss: () -> Unit,
+private fun ThemeChoiceTile(
+    mode: ThemeMode,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(modifier = Modifier.selectableGroup()) {
-                options.forEach { option ->
-                    val isSelected = option == selectedOption
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .selectable(
-                                selected = isSelected,
-                                onClick = { onOptionSelected(option) },
-                                role = Role.RadioButton,
-                            )
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = isSelected,
-                            onClick = null,
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = labelForOption(option),
-                            style = MaterialTheme.typography.bodyLarge,
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            TcgTheme.colors.pokeballRed
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        },
+        label = "themeTileBorder",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
+        },
+        label = "themeTileBg",
+    )
+
+    Surface(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            ),
+        shape = MaterialTheme.shapes.large,
+        color = containerColor,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Miniature Theme Preview Swatch
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(8.dp),
+                    ),
+            ) {
+                when (mode) {
+                    ThemeMode.LIGHT -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFFFBF8F8)),
                         )
                     }
+
+                    ThemeMode.DARK -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFF141316)),
+                        )
+                    }
+
+                    ThemeMode.SYSTEM -> {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFFFBF8F8)),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFF141316)),
+                            )
+                        }
+                    }
+                }
+
+                // Accent dot bar inside preview swatch
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) TcgTheme.colors.pokeballRed else TcgTheme.colors.cardBackBlue,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = when (mode) {
+                            ThemeMode.SYSTEM -> Icons.Outlined.BrightnessAuto
+                            ThemeMode.LIGHT -> Icons.Outlined.LightMode
+                            ThemeMode.DARK -> Icons.Outlined.DarkMode
+                        },
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp),
+                    )
                 }
             }
+
+            Text(
+                text = stringResource(mode.labelResId()),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    language: AppLanguage,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val badgeCode = when (language) {
+        AppLanguage.SYSTEM -> "AUTO"
+        AppLanguage.ENGLISH -> "EN"
+        AppLanguage.POLISH -> "PL"
+    }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        label = "langRowBg",
     )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            TcgTheme.colors.pokeballRed
+        } else {
+            Color.Transparent
+        },
+        label = "langRowBorder",
+    )
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            ),
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        border = BorderStroke(1.5.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (selected) {
+                    TcgTheme.colors.pokeballRed
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            ) {
+                Text(
+                    text = badgeCode,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Text(
+                text = stringResource(language.labelResId()),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f),
+            )
+
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = TcgTheme.colors.pokeballRed,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 @StringRes
@@ -274,43 +522,126 @@ private fun AppLanguage.labelResId(): Int = when (this) {
     AppLanguage.POLISH -> R.string.settings_language_polish
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    TcgBackdrop(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.about_title)) },
-                navigationIcon = {
-                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
+        accentColor = TcgTheme.colors.pokeballRed,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PokedexScreenHeader(
+                title = stringResource(R.string.about_title),
+                onBack = dropUnlessResumed(block = onBack),
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Branded Pokédex Hero Card
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.5.dp, rememberHoloBorderBrush(alpha = 0.65f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        TcgTheme.colors.pokeballRed.copy(alpha = 0.12f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            )
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PokeballEmblem(modifier = Modifier.size(68.dp))
+
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+
+                        Text(
+                            text = stringResource(R.string.about_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                },
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                }
+
+                // Feature Highlight Badges
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AboutFeatureRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        accent = TcgTheme.colors.holoAccent,
+                        label = stringResource(R.string.about_feature_ai),
+                    )
+                    AboutFeatureRow(
+                        icon = Icons.Outlined.Image,
+                        accent = TcgTheme.colors.tcgGold,
+                        label = stringResource(R.string.about_feature_database),
+                    )
+                    AboutFeatureRow(
+                        icon = Icons.Outlined.Bolt,
+                        accent = TcgTheme.colors.pokeballRed,
+                        label = stringResource(R.string.about_feature_offline),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutFeatureRow(
+    icon: ImageVector,
+    accent: Color,
+    label: String,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                text = stringResource(R.string.about_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
             )
         }
     }
@@ -326,5 +657,26 @@ private fun SettingsScreenPreview() {
             onAppLanguageSelected = {},
             onAboutClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsScreenDarkPreview() {
+    TcgScannerTheme(darkTheme = true) {
+        SettingsScreen(
+            userPreferences = UserPreferences(themeMode = ThemeMode.DARK, appLanguage = AppLanguage.POLISH),
+            onThemeModeSelected = {},
+            onAppLanguageSelected = {},
+            onAboutClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AboutScreenPreview() {
+    TcgScannerTheme {
+        AboutScreen(onBack = {})
     }
 }

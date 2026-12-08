@@ -23,6 +23,7 @@ data class CardMatch(
     val hybridScore: Float,
     val embSim: Float,
     val phashSim: Float,
+    val confidence: Float,
 )
 
 data class RecognitionResult(

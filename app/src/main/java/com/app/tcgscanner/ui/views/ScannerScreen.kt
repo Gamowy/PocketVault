@@ -1,7 +1,12 @@
 package com.app.tcgscanner.ui.views
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
@@ -9,6 +14,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,18 +28,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -42,6 +57,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,15 +69,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.EntryProviderScope
@@ -69,6 +88,11 @@ import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.components.CameraHardwareState
 import com.app.tcgscanner.ui.components.CameraScannerViewfinder
+import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
+import com.app.tcgscanner.ui.components.PokeballEmblem
+import com.app.tcgscanner.ui.components.PokedexScreenHeader
+import com.app.tcgscanner.ui.components.TcgBackdrop
+import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.ScanResultRoute
 import com.app.tcgscanner.ui.navigation.ScannerRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
@@ -107,6 +131,8 @@ fun ScannerScreen(
     onPhotoCaptured: (imagePath: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LockPortraitOrientation()
+
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -171,7 +197,6 @@ fun ScannerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
                     .background(Color.Black),
             ) {
                 CameraScannerViewfinder(
@@ -181,20 +206,13 @@ fun ScannerScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                Surface(
+                // Top frosted Pokédex HUD bar
+                ScannerTopHud(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 16.dp),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = Color.Black.copy(alpha = 0.55f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.scanner_align_hint),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
+                        .statusBarsPadding()
+                        .padding(top = 14.dp, start = 20.dp, end = 20.dp),
+                )
 
                 val captureFailedMessage = stringResource(R.string.scanner_capture_failed)
 
@@ -239,9 +257,70 @@ fun ScannerScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ScannerTopHud(modifier: Modifier = Modifier) {
+    val pulseTransition = rememberInfiniteTransition(label = "sensorPulse")
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "sensorPulseAlpha",
+    )
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFF141318).copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, TcgTheme.colors.holoAccent.copy(alpha = 0.45f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(TcgTheme.colors.holoAccent.copy(alpha = pulseAlpha)),
+                )
+                Text(
+                    text = stringResource(R.string.scanner_live_badge),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = TcgTheme.colors.holoAccent,
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFF141318).copy(alpha = 0.66f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        ) {
+            Text(
+                text = stringResource(R.string.scanner_align_hint),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                color = Color.White.copy(alpha = 0.94f),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -259,32 +338,46 @@ private fun CameraControlsBar(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Black.copy(alpha = 0.62f),
+        shape = RoundedCornerShape(32.dp),
+        color = Color(0xFF141318).copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilledTonalIconButton(
                 onClick = onToggleTorch,
                 enabled = hasFlashUnit && !isCapturing,
+                modifier = Modifier
+                    .size(48.dp)
+                    .then(
+                        if (isTorchOn) {
+                            Modifier.border(
+                                width = 1.5.dp,
+                                color = TcgTheme.colors.tcgGold,
+                                shape = CircleShape,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = if (isTorchOn) {
                         TcgTheme.colors.tcgGold
                     } else {
-                        Color.White.copy(alpha = 0.16f)
+                        Color.White.copy(alpha = 0.14f)
                     },
                     contentColor = if (isTorchOn) {
                         TcgTheme.colors.onTcgGold
                     } else {
                         Color.White
                     },
-                    disabledContainerColor = Color.White.copy(alpha = 0.08f),
-                    disabledContentColor = Color.White.copy(alpha = 0.35f),
+                    disabledContainerColor = Color.White.copy(alpha = 0.06f),
+                    disabledContentColor = Color.White.copy(alpha = 0.30f),
                 ),
             ) {
                 Icon(
@@ -307,11 +400,12 @@ private fun CameraControlsBar(
             FilledTonalIconButton(
                 onClick = onSwitchCamera,
                 enabled = canSwitchCamera && !isCapturing,
+                modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = Color.White.copy(alpha = 0.16f),
+                    containerColor = Color.White.copy(alpha = 0.14f),
                     contentColor = Color.White,
-                    disabledContainerColor = Color.White.copy(alpha = 0.08f),
-                    disabledContentColor = Color.White.copy(alpha = 0.35f),
+                    disabledContainerColor = Color.White.copy(alpha = 0.06f),
+                    disabledContentColor = Color.White.copy(alpha = 0.30f),
                 ),
             ) {
                 Icon(
@@ -329,18 +423,17 @@ private fun ShutterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pokeballRed = TcgTheme.colors.pokeballRed
-    val bandColor = Color(0xFF1C1B1C)
     val takePictureDescription = stringResource(R.string.scanner_take_picture)
+    val ringBrush = rememberHoloBorderBrush(alpha = 0.9f)
 
     IconButton(
         onClick = onClick,
         enabled = !isCapturing,
         modifier = modifier
-            .size(72.dp)
+            .size(76.dp)
             .clip(CircleShape)
-            .border(width = 3.dp, color = Color.White, shape = CircleShape)
-            .padding(4.dp)
+            .border(width = 3.dp, brush = ringBrush, shape = CircleShape)
+            .padding(5.dp)
             .clip(CircleShape)
             .semantics { contentDescription = takePictureDescription },
     ) {
@@ -348,72 +441,18 @@ private fun ShutterButton(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val radius = size.minDimension / 2f
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val bandStroke = size.minDimension * 0.11f
-
-                // Top red half
-                drawArc(
-                    color = pokeballRed,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                )
-
-                // Bottom white half
-                drawArc(
-                    color = Color.White,
-                    startAngle = 0f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                )
-
-                // Horizontal center band
-                drawLine(
-                    color = bandColor,
-                    start = Offset(0f, center.y),
-                    end = Offset(size.width, center.y),
-                    strokeWidth = bandStroke,
-                )
-
-                // Outer border
-                drawCircle(
-                    color = bandColor,
-                    radius = radius - (bandStroke / 4f),
-                    center = center,
-                    style = Stroke(width = bandStroke * 0.55f),
-                )
-
-                // Center Poké Ball button
-                drawCircle(
-                    color = bandColor,
-                    radius = radius * 0.34f,
-                    center = center,
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = radius * 0.21f,
-                    center = center,
-                )
-                drawCircle(
-                    color = Color(0xFFD5D2D4),
-                    radius = radius * 0.12f,
-                    center = center,
-                    style = Stroke(width = 1.5.dp.toPx()),
-                )
-            }
+            PokeballEmblem(modifier = Modifier.fillMaxSize())
 
             if (isCapturing) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f)),
+                        .background(Color.Black.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(26.dp),
-                        color = Color.White,
+                        color = TcgTheme.colors.tcgGold,
                         strokeWidth = 2.5.dp,
                     )
                 }
@@ -429,50 +468,175 @@ private fun CameraPermissionPrompt(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.QrCodeScanner,
-            contentDescription = null,
-            modifier = Modifier.size(72.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.camera_permission_title),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.camera_permission_rationale),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            onClick = onRequestPermission,
-            modifier = Modifier.semantics(mergeDescendants = true) {},
-        ) {
-            Text(stringResource(R.string.camera_permission_grant))
-        }
-        if (hasRequestedPermission) {
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedButton(onClick = onOpenAppSettings) {
-                Text(stringResource(R.string.camera_permission_open_settings))
+    TcgBackdrop(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PokedexScreenHeader(title = stringResource(R.string.nav_scanner))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.5.dp, rememberHoloBorderBrush(alpha = 0.5f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        ScannerHeroIllustration(
+                            modifier = Modifier.size(136.dp),
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = stringResource(R.string.camera_permission_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.camera_permission_rationale),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = onRequestPermission,
+                            shape = MaterialTheme.shapes.large,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = TcgTheme.colors.pokeballRed,
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .semantics(mergeDescendants = true) {},
+                        ) {
+                            Text(
+                                text = stringResource(R.string.camera_permission_grant),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        if (hasRequestedPermission) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = onOpenAppSettings,
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                            ) {
+                                Text(stringResource(R.string.camera_permission_open_settings))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ScannerHeroIllustration(modifier: Modifier = Modifier) {
+    val gold = TcgTheme.colors.tcgGold
+    val holo = TcgTheme.colors.holoAccent
+    val cardBlue = TcgTheme.colors.cardBackBlue
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(holo.copy(alpha = 0.22f), Color.Transparent),
+                ),
+                radius = size.minDimension * 0.52f,
+            )
+
+            // Stylized corner brackets around card silhouette
+            val pad = 12.dp.toPx()
+            val len = 20.dp.toPx()
+            val stroke = 3.dp.toPx()
+            val w = size.width
+            val h = size.height
+
+            drawLine(gold, Offset(pad, pad + len), Offset(pad, pad), stroke, StrokeCap.Round)
+            drawLine(gold, Offset(pad, pad), Offset(pad + len, pad), stroke, StrokeCap.Round)
+
+            drawLine(gold, Offset(w - pad - len, pad), Offset(w - pad, pad), stroke, StrokeCap.Round)
+            drawLine(gold, Offset(w - pad, pad), Offset(w - pad, pad + len), stroke, StrokeCap.Round)
+
+            drawLine(gold, Offset(pad, h - pad - len), Offset(pad, h - pad), stroke, StrokeCap.Round)
+            drawLine(gold, Offset(pad, h - pad), Offset(pad + len, h - pad), stroke, StrokeCap.Round)
+
+            drawLine(gold, Offset(w - pad - len, h - pad), Offset(w - pad, h - pad), stroke, StrokeCap.Round)
+            drawLine(gold, Offset(w - pad, h - pad - len), Offset(w - pad, h - pad), stroke, StrokeCap.Round)
+        }
+
+        // Mini stylized Pokémon card silhouette
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .aspectRatio(POKEMON_CARD_ASPECT_RATIO)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(cardBlue, cardBlue.copy(alpha = 0.78f)),
+                    ),
+                )
+                .border(2.dp, gold, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            PokeballEmblem(modifier = Modifier.size(30.dp))
+        }
+    }
+}
+
+@SuppressLint("SourceLockedOrientationActivity")
+@Composable
+private fun LockPortraitOrientation() {
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val activity = context.findActivity()
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose {
+            if (activity != null && !activity.isChangingConfigurations) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun CameraPermissionPromptPreview() {
     TcgScannerTheme {
+        CameraPermissionPrompt(
+            hasRequestedPermission = true,
+            onRequestPermission = {},
+            onOpenAppSettings = {},
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CameraPermissionPromptDarkPreview() {
+    TcgScannerTheme(darkTheme = true) {
         CameraPermissionPrompt(
             hasRequestedPermission = true,
             onRequestPermission = {},

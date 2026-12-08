@@ -1,24 +1,22 @@
 package com.app.tcgscanner.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -26,6 +24,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.app.tcgscanner.models.AppLanguage
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
+import com.app.tcgscanner.ui.components.TcgFloatingNavBar
 import com.app.tcgscanner.ui.navigation.AboutRoute
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.Navigator
@@ -55,7 +54,7 @@ fun TcgScannerApp(
 
     val navigationState = rememberNavigationState(
         startRoute = ScannerRoute,
-        topLevelRoutes = TOP_LEVEL_ROUTES
+        topLevelRoutes = TOP_LEVEL_ROUTES,
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
@@ -72,26 +71,32 @@ fun TcgScannerApp(
             onOpenCardDetail = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
             },
-            onBack = { navigator.goBack() }
+            onBack = { navigator.goBack() },
         )
         collectionSection(
             reselectEvents = navigator.reselectEvents,
+            scannerState = scannerViewModel.uiState,
             findCardMeta = { cardId -> scannerViewModel.findCardMeta(cardId) },
+            onLoadCardImage = { cardId -> scannerViewModel.loadCardImage(cardId) },
             onCardClick = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
             },
-            onBack = { navigator.goBack() }
+            onBack = { navigator.goBack() },
         )
         settingsSection(
             userPreferences = userPreferences,
             onThemeModeSelected = onThemeModeSelected,
             onAppLanguageSelected = onAppLanguageSelected,
             onAboutClick = { navigator.navigate(AboutRoute) },
-            onBack = { navigator.goBack() }
+            onBack = { navigator.goBack() },
         )
     }
 
     val showBottomBar = navigationState.currentRoute in TOP_LEVEL_ROUTES
+    val isScannerActive = navigationState.currentRoute == ScannerRoute
+    val selectedIndex = TOP_LEVEL_DESTINATIONS.indexOfFirst {
+        it.route == navigationState.topLevelRoute
+    }.coerceAtLeast(0)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -99,32 +104,27 @@ fun TcgScannerApp(
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomBar,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
             ) {
-                NavigationBar {
-                    TOP_LEVEL_DESTINATIONS.forEach { destination ->
-                        val isSelected = destination.route == navigationState.topLevelRoute
-                        val label = stringResource(destination.labelResId)
-                        NavigationBarItem(
-                            selected = isSelected,
-                            onClick = { navigator.navigate(destination.route) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (isSelected) {
-                                        destination.selectedIcon
-                                    } else {
-                                        destination.unselectedIcon
-                                    },
-                                    contentDescription = label
-                                )
-                            },
-                            label = { Text(label) }
-                        )
-                    }
+                Box(
+                    modifier = if (isScannerActive) {
+                        Modifier.background(Color.Black)
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    TcgFloatingNavBar(
+                        destinations = TOP_LEVEL_DESTINATIONS,
+                        selectedIndex = selectedIndex,
+                        onDestinationSelected = { destination ->
+                            navigator.navigate(destination.route)
+                        },
+                        darkSurface = isScannerActive,
+                    )
                 }
             }
-        }
+        },
     ) { innerPadding ->
         NavDisplay(
             entries = navigationState.toDecoratedEntries(entryProvider),
@@ -132,7 +132,7 @@ fun TcgScannerApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .consumeWindowInsets(innerPadding),
         )
     }
 }

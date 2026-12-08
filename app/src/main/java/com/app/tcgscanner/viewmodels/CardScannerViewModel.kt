@@ -235,6 +235,10 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun loadCardImage(cardId: String) {
+        fetchCardImages(listOf(cardId))
+    }
+
     fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)
 
     override fun onCleared() {
