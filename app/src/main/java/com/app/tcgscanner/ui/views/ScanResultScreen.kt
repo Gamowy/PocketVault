@@ -36,7 +36,6 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.ScreenRotationAlt
@@ -80,6 +79,7 @@ import com.app.tcgscanner.models.TcgPlayerVariantType
 import com.app.tcgscanner.models.formatCardPrice
 import com.app.tcgscanner.services.CardRecognizer
 import com.app.tcgscanner.ui.components.CardPricingStrip
+import com.app.tcgscanner.ui.components.CardScannerIcons
 import com.app.tcgscanner.ui.components.Chip
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokeballEmblem
@@ -409,7 +409,7 @@ private fun ScanResultContent(
                     .height(48.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.QrCodeScanner,
+                    imageVector = CardScannerIcons.Outlined,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

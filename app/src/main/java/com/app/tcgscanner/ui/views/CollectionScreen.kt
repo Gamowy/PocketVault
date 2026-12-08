@@ -34,7 +34,6 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.FilterListOff
 import androidx.compose.material.icons.outlined.Search
@@ -91,6 +90,7 @@ import com.app.tcgscanner.models.CollectionSortOption
 import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.models.formatCardPrice
+import com.app.tcgscanner.ui.components.CardScannerIcons
 import com.app.tcgscanner.ui.components.Chip
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokeballEmblem
@@ -1150,7 +1150,7 @@ private fun EmptyCollectionState(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.QrCodeScanner,
+                        imageVector = CardScannerIcons.Filled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
