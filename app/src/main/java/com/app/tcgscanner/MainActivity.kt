@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
                     userPreferences = currentPreferences,
                     onThemeModeSelected = preferencesViewModel::setThemeMode,
                     onAppLanguageSelected = preferencesViewModel::setAppLanguage,
+                    onPricingProviderSelected = preferencesViewModel::setPricingProvider,
                 )
             }
         }

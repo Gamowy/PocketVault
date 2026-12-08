@@ -7,6 +7,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.models.AppLanguage
+import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.repositories.UserPreferencesRepository
@@ -51,6 +52,12 @@ class UserPreferencesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repository.setAppLanguage(appLanguage)
             applyAppLanguage(appLanguage)
+        }
+    }
+
+    fun setPricingProvider(pricingProvider: PricingProvider) {
+        viewModelScope.launch {
+            repository.setPricingProvider(pricingProvider)
         }
     }
 

@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.R
+import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.CardPricingState
 import com.app.tcgscanner.models.RecognitionResult
@@ -14,7 +15,8 @@ import com.app.tcgscanner.repositories.CardRepository
 import com.app.tcgscanner.services.CardEmbedder
 import com.app.tcgscanner.services.CardRecognizer
 import com.app.tcgscanner.services.TcgDexFetch
-import com.app.tcgscanner.services.resolveCardMarketPricing
+import com.app.tcgscanner.services.resolveCardDetailInfo
+import com.app.tcgscanner.services.resolveCardPricing
 import com.app.tcgscanner.services.resolveImageUrl
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.LiteRtException
@@ -27,8 +29,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import net.tcgdex.sdk.Extension
-import net.tcgdex.sdk.Quality
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -48,6 +48,7 @@ data class CardScannerUiState(
     val totalIndexedCards: Int = 0,
     val cardImages: Map<String, CardImageState> = emptyMap(),
     val cardPricing: Map<String, CardPricingState> = emptyMap(),
+    val cardDetails: Map<String, CardDetailsState> = emptyMap(),
 )
 
 class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
@@ -213,10 +214,13 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
         val idsToFetch = cardIds.distinct().filter { id ->
             val currentImage = currentState.cardImages[id]
             val currentPricing = currentState.cardPricing[id]
+            val currentDetails = currentState.cardDetails[id]
             currentImage == null ||
                 currentImage is CardImageState.Unavailable ||
                 currentPricing == null ||
-                currentPricing is CardPricingState.Unavailable
+                currentPricing is CardPricingState.Unavailable ||
+                currentDetails == null ||
+                currentDetails is CardDetailsState.Unavailable
         }
         if (idsToFetch.isEmpty()) return
 
@@ -228,27 +232,34 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                 cardPricing = state.cardPricing + idsToFetch
                     .filter { state.cardPricing[it] !is CardPricingState.Loaded }
                     .associateWith { CardPricingState.Loading },
+                cardDetails = state.cardDetails + idsToFetch
+                    .filter { state.cardDetails[it] !is CardDetailsState.Loaded }
+                    .associateWith { CardDetailsState.Loading },
             )
         }
 
         viewModelScope.launch {
             for (cardId in idsToFetch) {
                 val card = tcgDexFetch.fetchCardAsync(cardId)
-                val highResUrl = card?.resolveImageUrl(Quality.HIGH, Extension.WEBP)
-                val lowResUrl = card?.resolveImageUrl(Quality.LOW, Extension.WEBP)
+                val highResUrl = card?.resolveImageUrl(highQuality = true)
+                val lowResUrl = card?.resolveImageUrl(highQuality = false)
                 val imageState = if (highResUrl != null && lowResUrl != null) {
                     CardImageState.Loaded(highResUrl = highResUrl, lowResUrl = lowResUrl)
                 } else {
                     CardImageState.Unavailable
                 }
-                val pricingState = card?.resolveCardMarketPricing()?.let { pricing ->
+                val pricingState = card?.resolveCardPricing()?.let { pricing ->
                     CardPricingState.Loaded(pricing)
                 } ?: CardPricingState.Unavailable
+                val detailsState = card?.resolveCardDetailInfo()?.let { details ->
+                    CardDetailsState.Loaded(details)
+                } ?: CardDetailsState.Unavailable
 
                 _uiState.update { state ->
                     state.copy(
                         cardImages = state.cardImages + (cardId to imageState),
                         cardPricing = state.cardPricing + (cardId to pricingState),
+                        cardDetails = state.cardDetails + (cardId to detailsState),
                     )
                 }
             }
@@ -262,6 +273,7 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)
 
     override fun onCleared() {
+        tcgDexFetch.close()
         scope.launch {
             recognizer?.close()
             recognizer = null

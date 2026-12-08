@@ -9,33 +9,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -52,19 +44,16 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMeta
-import com.app.tcgscanner.models.CardPricingState
-import com.app.tcgscanner.ui.components.CardMarketPricingCard
+import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokedexScreenHeader
 import com.app.tcgscanner.ui.components.TcgBackdrop
-import com.app.tcgscanner.ui.components.TcgCardArtwork
 import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.CollectionRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.viewmodels.CardDetailViewModel
-import com.app.tcgscanner.viewmodels.CardImageState
 import com.app.tcgscanner.viewmodels.CardScannerUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +62,7 @@ import kotlinx.coroutines.flow.emptyFlow
 fun EntryProviderScope<NavKey>.collectionSection(
     reselectEvents: Flow<NavKey>,
     scannerState: StateFlow<CardScannerUiState>,
+    userPreferences: State<UserPreferences>,
     findCardMeta: (cardId: String) -> CardMeta?,
     onLoadCardDetails: (cardId: String) -> Unit,
     onCardClick: (cardId: String) -> Unit,
@@ -102,6 +92,8 @@ fun EntryProviderScope<NavKey>.collectionSection(
             cardMeta = findCardMeta(cardId),
             imageState = uiState.cardImages[cardId],
             pricingState = uiState.cardPricing[cardId],
+            detailsState = uiState.cardDetails[cardId],
+            defaultPricingProvider = userPreferences.value.pricingProvider,
             onBack = onBack,
         )
     }
@@ -284,164 +276,6 @@ private fun BinderCardTile(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun CardDetailScreen(
-    cardId: String,
-    cardMeta: CardMeta?,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    imageState: CardImageState? = null,
-    pricingState: CardPricingState? = null,
-) {
-    TcgBackdrop(
-        modifier = modifier.fillMaxSize(),
-        accentColor = TcgTheme.colors.tcgGold,
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            PokedexScreenHeader(
-                title = cardMeta?.name ?: stringResource(R.string.card_detail_title),
-                subtitle = cardMeta?.set_name,
-                onBack = dropUnlessResumed(block = onBack),
-                trailing = {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Text(
-                            text = cardMeta?.set_id?.uppercase() ?: cardId.substringBefore("-").uppercase(),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                },
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                // Hero Card Showcase Stage
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.5.dp, rememberHoloBorderBrush(alpha = 0.65f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        TcgTheme.colors.tcgGold.copy(alpha = 0.16f),
-                                        TcgTheme.colors.holoAccent.copy(alpha = 0.10f),
-                                        Color.Transparent,
-                                    ),
-                                ),
-                            )
-                            .padding(vertical = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TcgCardArtwork(
-                            cardName = cardMeta?.name ?: cardId,
-                            imageState = imageState ?: CardImageState.Unavailable,
-                            useHighRes = true,
-                            cornerRadius = 16.dp,
-                            modifier = Modifier
-                                .width(230.dp)
-                                .aspectRatio(POKEMON_CARD_ASPECT_RATIO)
-                                .shadow(elevation = 16.dp, shape = RoundedCornerShape(16.dp))
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.25f),
-                                    shape = RoundedCornerShape(16.dp),
-                                ),
-                        )
-                    }
-                }
-
-                // Collector Metadata Spec Card
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = cardMeta?.name ?: stringResource(R.string.collection_card_title, cardId),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                        if (cardMeta != null) {
-                            SpecRow(
-                                label = stringResource(R.string.card_detail_set_label),
-                                value = cardMeta.set_name,
-                            )
-                            SpecRow(
-                                label = stringResource(R.string.card_detail_set_code_label),
-                                value = cardMeta.set_id.uppercase(),
-                            )
-                            SpecRow(
-                                label = stringResource(R.string.card_detail_number_label),
-                                value = "#${cardMeta.localId}",
-                            )
-                        }
-
-                        SpecRow(
-                            label = stringResource(R.string.card_detail_id_label),
-                            value = cardId,
-                        )
-                    }
-                }
-
-                // Cardmarket Pricing Card
-                CardMarketPricingCard(pricingState = pricingState)
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SpecRow(
-    label: String,
-    value: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 

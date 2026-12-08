@@ -58,15 +58,37 @@
     <string name="card_detail_set_code_label">Set code</string>
     <string name="card_detail_number_label">Number</string>
     <string name="card_detail_id_label">Card ID</string>
+    <string name="card_detail_illustrator_label">Illustrator</string>
+    <string name="card_detail_rarity_label">Rarity</string>
+    <string name="card_detail_types_label">Types</string>
+    <string name="card_detail_stage_label">Stage</string>
+    <string name="card_detail_evolves_from_label">Evolves from</string>
+    <string name="card_detail_description_label">Description</string>
+    <string name="card_detail_loading_info">Loading card details…</string>
+    <string name="cd_set_logo">%1$s set logo</string>
+    <string name="cd_set_symbol">%1$s set symbol</string>
 
-    <!-- Cardmarket pricing -->
+    <!-- Cardmarket & TCGplayer pricing -->
     <string name="pricing_cardmarket_title" translatable="false">Cardmarket</string>
+    <string name="pricing_tcgplayer_title" translatable="false">TCGplayer</string>
     <string name="pricing_loading">Loading Cardmarket prices…</string>
     <string name="pricing_unavailable">Cardmarket pricing unavailable</string>
+    <string name="pricing_tcgplayer_loading">Loading TCGplayer prices…</string>
+    <string name="pricing_tcgplayer_unavailable">TCGplayer pricing unavailable</string>
     <string name="pricing_variant_normal">Normal</string>
     <string name="pricing_variant_holo">Holo / Reverse</string>
+    <string name="pricing_variant_holofoil">Holo</string>
+    <string name="pricing_variant_reverse_holofoil">Holo / Reverse</string>
+    <string name="pricing_variant_first_edition">1st Edition</string>
+    <string name="pricing_variant_first_edition_holofoil">1st Ed. Holo</string>
+    <string name="pricing_variant_unlimited">Unlimited</string>
+    <string name="pricing_variant_unlimited_holofoil">Unlimited Holo</string>
     <string name="pricing_trend_label">Trend</string>
+    <string name="pricing_market_label">Market</string>
     <string name="pricing_low_label">Low</string>
+    <string name="pricing_mid_label">Mid</string>
+    <string name="pricing_high_label">High</string>
+    <string name="pricing_direct_low_label">Direct low</string>
     <string name="pricing_avg_label">Avg</string>
     <string name="pricing_avg1_label">1d avg</string>
     <string name="pricing_avg7_label">7d avg</string>
@@ -74,6 +96,7 @@
     <string name="pricing_updated_format">Updated %1$s</string>
     <string name="pricing_holo_chip_format">Holo: %1$s</string>
     <string name="pricing_low_chip_format">Low: %1$s</string>
+    <string name="pricing_variant_chip_format" translatable="false">%1$s: %2$s</string>
     <string name="pricing_dash" translatable="false">—</string>
 
     <!-- Settings & about screens -->
@@ -90,6 +113,8 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_polish">Polish</string>
+    <string name="settings_pricing_provider_title">Default pricing provider</string>
+    <string name="settings_pricing_provider_subtitle">Shown on scan results and placed first in card details</string>
     <string name="action_cancel">Cancel</string>
     <string name="settings_about_title">About TcgScanner</string>
     <string name="settings_about_subtitle">Info about app</string>

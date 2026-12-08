@@ -58,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
+import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.components.CameraHardwareState
 import com.app.tcgscanner.ui.components.CameraScannerViewfinder
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
@@ -104,6 +106,7 @@ import kotlinx.coroutines.launch
 
 fun EntryProviderScope<NavKey>.scannerSection(
     scannerState: StateFlow<CardScannerUiState>,
+    userPreferences: State<UserPreferences>,
     onPhotoCaptured: (imagePath: String) -> Unit,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onOpenCardDetail: (cardId: String) -> Unit,
@@ -119,6 +122,7 @@ fun EntryProviderScope<NavKey>.scannerSection(
         ScanResultScreen(
             imagePath = key.imagePath,
             scannerState = scannerState,
+            pricingProvider = userPreferences.value.pricingProvider,
             onIdentifyRequested = onIdentifyRequested,
             onViewCardDetail = onOpenCardDetail,
             onBack = onBack,

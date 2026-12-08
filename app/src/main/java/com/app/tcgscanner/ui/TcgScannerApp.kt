@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.app.tcgscanner.models.AppLanguage
+import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.components.TcgFloatingNavBar
@@ -47,6 +48,7 @@ fun TcgScannerApp(
     userPreferences: UserPreferences = UserPreferences(),
     onThemeModeSelected: (ThemeMode) -> Unit = {},
     onAppLanguageSelected: (AppLanguage) -> Unit = {},
+    onPricingProviderSelected: (PricingProvider) -> Unit = {},
 ) {
     val scannerViewModel: CardScannerViewModel = viewModel()
 
@@ -63,10 +65,12 @@ fun TcgScannerApp(
     val userPreferencesState = rememberUpdatedState(userPreferences)
     val currentOnThemeModeSelected by rememberUpdatedState(onThemeModeSelected)
     val currentOnAppLanguageSelected by rememberUpdatedState(onAppLanguageSelected)
+    val currentOnPricingProviderSelected by rememberUpdatedState(onPricingProviderSelected)
 
     val entryProvider = entryProvider<NavKey> {
         scannerSection(
             scannerState = scannerViewModel.uiState,
+            userPreferences = userPreferencesState,
             onPhotoCaptured = { imagePath ->
                 scannerViewModel.identifyCard(imagePath)
                 navigator.navigate(ScanResultRoute(imagePath = imagePath))
@@ -82,6 +86,7 @@ fun TcgScannerApp(
         collectionSection(
             reselectEvents = navigator.reselectEvents,
             scannerState = scannerViewModel.uiState,
+            userPreferences = userPreferencesState,
             findCardMeta = { cardId -> scannerViewModel.findCardMeta(cardId) },
             onLoadCardDetails = { cardId -> scannerViewModel.loadCardDetails(cardId) },
             onCardClick = { cardId ->
@@ -93,6 +98,7 @@ fun TcgScannerApp(
             userPreferences = userPreferencesState,
             onThemeModeSelected = { currentOnThemeModeSelected(it) },
             onAppLanguageSelected = { currentOnAppLanguageSelected(it) },
+            onPricingProviderSelected = { currentOnPricingProviderSelected(it) },
             onAboutClick = { navigator.navigate(AboutRoute) },
             onBack = { navigator.goBack() },
         )

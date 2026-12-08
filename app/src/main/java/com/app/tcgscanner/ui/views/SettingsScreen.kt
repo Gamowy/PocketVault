@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +61,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.AppLanguage
+import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.components.PokeballEmblem
@@ -75,6 +77,7 @@ fun EntryProviderScope<NavKey>.settingsSection(
     userPreferences: State<UserPreferences>,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
+    onPricingProviderSelected: (PricingProvider) -> Unit,
     onAboutClick: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -83,6 +86,7 @@ fun EntryProviderScope<NavKey>.settingsSection(
             userPreferences = userPreferences.value,
             onThemeModeSelected = onThemeModeSelected,
             onAppLanguageSelected = onAppLanguageSelected,
+            onPricingProviderSelected = onPricingProviderSelected,
             onAboutClick = onAboutClick,
         )
     }
@@ -99,6 +103,7 @@ fun SettingsScreen(
     userPreferences: UserPreferences,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
+    onPricingProviderSelected: (PricingProvider) -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -209,6 +214,59 @@ fun SettingsScreen(
                                         language = language,
                                         selected = language == userPreferences.appLanguage,
                                         onClick = { onAppLanguageSelected(language) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Default Pricing Provider Selector
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Sell,
+                                        contentDescription = null,
+                                        tint = TcgTheme.colors.tcgGold,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_pricing_provider_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.settings_pricing_provider_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier.selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                PricingProvider.entries.forEach { provider ->
+                                    PricingProviderOptionRow(
+                                        provider = provider,
+                                        selected = provider == userPreferences.pricingProvider,
+                                        onClick = { onPricingProviderSelected(provider) },
                                     )
                                 }
                             }
@@ -509,6 +567,89 @@ private fun LanguageOptionRow(
     }
 }
 
+@Composable
+private fun PricingProviderOptionRow(
+    provider: PricingProvider,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val currencyBadge = when (provider) {
+        PricingProvider.CARDMARKET -> "EUR"
+        PricingProvider.TCGPLAYER -> "USD"
+    }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+        },
+        label = "pricingProviderRowBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            TcgTheme.colors.pokeballRed
+        } else {
+            Color.Transparent
+        },
+        label = "pricingProviderRowBorder",
+    )
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            ),
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        border = BorderStroke(1.5.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (selected) {
+                    TcgTheme.colors.pokeballRed
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            ) {
+                Text(
+                    text = currencyBadge,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Text(
+                text = stringResource(provider.labelResId()),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f),
+            )
+
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = TcgTheme.colors.pokeballRed,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
 @StringRes
 private fun ThemeMode.labelResId(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
@@ -521,6 +662,12 @@ private fun AppLanguage.labelResId(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.ENGLISH -> R.string.settings_language_english
     AppLanguage.POLISH -> R.string.settings_language_polish
+}
+
+@StringRes
+private fun PricingProvider.labelResId(): Int = when (this) {
+    PricingProvider.CARDMARKET -> R.string.pricing_cardmarket_title
+    PricingProvider.TCGPLAYER -> R.string.pricing_tcgplayer_title
 }
 
 @Composable
@@ -656,6 +803,7 @@ private fun SettingsScreenPreview() {
             userPreferences = UserPreferences(),
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
+            onPricingProviderSelected = {},
             onAboutClick = {},
         )
     }
@@ -666,9 +814,14 @@ private fun SettingsScreenPreview() {
 private fun SettingsScreenDarkPreview() {
     TcgScannerTheme(darkTheme = true) {
         SettingsScreen(
-            userPreferences = UserPreferences(themeMode = ThemeMode.DARK, appLanguage = AppLanguage.POLISH),
+            userPreferences = UserPreferences(
+                themeMode = ThemeMode.DARK,
+                appLanguage = AppLanguage.POLISH,
+                pricingProvider = PricingProvider.TCGPLAYER,
+            ),
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
+            onPricingProviderSelected = {},
             onAboutClick = {},
         )
     }

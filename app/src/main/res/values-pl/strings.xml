@@ -50,14 +50,35 @@
     <string name="card_detail_set_code_label">Kod zestawu</string>
     <string name="card_detail_number_label">Numer</string>
     <string name="card_detail_id_label">ID karty</string>
+    <string name="card_detail_illustrator_label">Ilustrator</string>
+    <string name="card_detail_rarity_label">Rzadkość</string>
+    <string name="card_detail_types_label">Typy</string>
+    <string name="card_detail_stage_label">Stadium</string>
+    <string name="card_detail_evolves_from_label">Ewoluuje z</string>
+    <string name="card_detail_description_label">Opis</string>
+    <string name="card_detail_loading_info">Ładowanie szczegółów karty…</string>
+    <string name="cd_set_logo">Logo zestawu %1$s</string>
+    <string name="cd_set_symbol">Symbol zestawu %1$s</string>
 
-    <!-- Cardmarket pricing -->
+    <!-- Cardmarket & TCGplayer pricing -->
     <string name="pricing_loading">Ładowanie cen z Cardmarket…</string>
     <string name="pricing_unavailable">Ceny z Cardmarket niedostępne</string>
+    <string name="pricing_tcgplayer_loading">Ładowanie cen z TCGplayer…</string>
+    <string name="pricing_tcgplayer_unavailable">Ceny z TCGplayer niedostępne</string>
     <string name="pricing_variant_normal">Zwykła</string>
     <string name="pricing_variant_holo">Holo / Reverse</string>
+    <string name="pricing_variant_holofoil">Holo</string>
+    <string name="pricing_variant_reverse_holofoil">Holo / Reverse</string>
+    <string name="pricing_variant_first_edition">1. edycja</string>
+    <string name="pricing_variant_first_edition_holofoil">1. ed. Holo</string>
+    <string name="pricing_variant_unlimited">Unlimited</string>
+    <string name="pricing_variant_unlimited_holofoil">Unlimited Holo</string>
     <string name="pricing_trend_label">Trend</string>
+    <string name="pricing_market_label">Rynek</string>
     <string name="pricing_low_label">Min.</string>
+    <string name="pricing_mid_label">Środkowa</string>
+    <string name="pricing_high_label">Maks.</string>
+    <string name="pricing_direct_low_label">Direct min.</string>
     <string name="pricing_avg_label">Średnia</string>
     <string name="pricing_avg1_label">Śr. 1d</string>
     <string name="pricing_avg7_label">Śr. 7d</string>
@@ -80,6 +101,8 @@
     <string name="settings_language_system">Domyślny systemu</string>
     <string name="settings_language_english">Angielski</string>
     <string name="settings_language_polish">Polski</string>
+    <string name="settings_pricing_provider_title">Domyślne źródło cen</string>
+    <string name="settings_pricing_provider_subtitle">Wyświetlane w wynikach skanowania i jako pierwsze w szczegółach karty</string>
     <string name="action_cancel">Anuluj</string>
     <string name="settings_about_title">TcgScanner</string>
     <string name="settings_about_subtitle">Informacje o aplikacji</string>

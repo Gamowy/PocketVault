@@ -70,11 +70,13 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.app.tcgscanner.R
 import com.app.tcgscanner.models.CardMatch
 import com.app.tcgscanner.models.CardPricingState
+import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.RecognitionResult
 import com.app.tcgscanner.models.RecognitionStatus
+import com.app.tcgscanner.models.TcgPlayerVariantType
 import com.app.tcgscanner.models.formatCardPrice
 import com.app.tcgscanner.services.CardRecognizer
-import com.app.tcgscanner.ui.components.CardMarketPricingStrip
+import com.app.tcgscanner.ui.components.CardPricingStrip
 import com.app.tcgscanner.ui.components.Chip
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokeballEmblem
@@ -91,6 +93,7 @@ import kotlinx.coroutines.flow.StateFlow
 fun ScanResultScreen(
     imagePath: String,
     scannerState: StateFlow<CardScannerUiState>,
+    pricingProvider: PricingProvider,
     onIdentifyRequested: (imagePath: String) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
@@ -149,6 +152,7 @@ fun ScanResultScreen(
                         acceleratorName = currentScannerState.accelerator.name,
                         cardImages = currentScannerState.cardImages,
                         cardPricing = currentScannerState.cardPricing,
+                        pricingProvider = pricingProvider,
                         onViewCardDetail = onViewCardDetail,
                         onBack = onBack,
                         modifier = Modifier
@@ -303,6 +307,7 @@ private fun ScanResultContent(
     acceleratorName: String,
     cardImages: Map<String, CardImageState>,
     cardPricing: Map<String, CardPricingState>,
+    pricingProvider: PricingProvider,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -326,6 +331,7 @@ private fun ScanResultContent(
                     acceleratorName = acceleratorName,
                     imageState = cardImages[topMatch.card.id],
                     pricingState = cardPricing[topMatch.card.id],
+                    pricingProvider = pricingProvider,
                     onOpenDetail = { onViewCardDetail(topMatch.card.id) },
                 )
             }
@@ -369,6 +375,7 @@ private fun ScanResultContent(
                 match = match,
                 imageState = cardImages[match.card.id],
                 pricingState = cardPricing[match.card.id],
+                pricingProvider = pricingProvider,
                 onClick = { onViewCardDetail(match.card.id) },
             )
         }
@@ -458,6 +465,7 @@ private fun TopMatchCard(
     acceleratorName: String,
     imageState: CardImageState?,
     pricingState: CardPricingState?,
+    pricingProvider: PricingProvider,
     onOpenDetail: () -> Unit,
 ) {
     val confidencePercent = CardRecognizer.confidenceToPercent(result.confidence)
@@ -623,8 +631,11 @@ private fun TopMatchCard(
                     )
                 }
 
-                // Cardmarket quick pricing summary
-                CardMarketPricingStrip(pricingState = pricingState)
+                // Default provider quick pricing summary
+                CardPricingStrip(
+                    pricingState = pricingState,
+                    provider = pricingProvider,
+                )
 
                 Spacer(modifier = Modifier.height(2.dp))
 
@@ -661,6 +672,7 @@ private fun CandidateRow(
     match: CardMatch,
     imageState: CardImageState?,
     pricingState: CardPricingState?,
+    pricingProvider: PricingProvider,
     onClick: () -> Unit,
 ) {
     val confidencePercent = CardRecognizer.confidenceToPercent(match.confidence)
@@ -777,7 +789,10 @@ private fun CandidateRow(
                         color = if (rank == 1) TcgTheme.colors.tcgGold else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
-                    CandidatePriceBadge(pricingState = pricingState)
+                    CandidatePriceBadge(
+                        pricingState = pricingState,
+                        provider = pricingProvider,
+                    )
                 }
             }
 
@@ -793,13 +808,19 @@ private fun CandidateRow(
 @Composable
 private fun CandidatePriceBadge(
     pricingState: CardPricingState?,
+    provider: PricingProvider,
 ) {
+    val badgeAccent = when (provider) {
+        PricingProvider.CARDMARKET -> TcgTheme.colors.tcgGold
+        PricingProvider.TCGPLAYER -> TcgTheme.colors.holoAccent
+    }
+
     when (pricingState) {
         null, CardPricingState.Loading -> {
             CircularProgressIndicator(
                 modifier = Modifier.size(12.dp),
                 strokeWidth = 1.5.dp,
-                color = TcgTheme.colors.tcgGold,
+                color = badgeAccent,
             )
         }
 
@@ -812,19 +833,46 @@ private fun CandidatePriceBadge(
         }
 
         is CardPricingState.Loaded -> {
-            val pricing = pricingState.pricing
-            val primaryVariant = if (pricing.normal.hasAnyPrice) pricing.normal else pricing.holo
-            val price = primaryVariant.primaryPrice
-            if (price != null) {
-                val formatted = formatCardPrice(price, pricing.currency)
-                val label = if (!pricing.normal.hasAnyPrice) {
-                    stringResource(R.string.pricing_holo_chip_format, formatted)
-                } else {
-                    formatted
+            val label: String? = when (provider) {
+                PricingProvider.CARDMARKET -> {
+                    val cm = pricingState.pricing.cardmarket
+                    val primaryVariant = cm?.let { if (it.normal.hasAnyPrice) it.normal else it.holo }
+                    val price = primaryVariant?.primaryPrice
+                    if (cm != null && price != null) {
+                        val formatted = formatCardPrice(price, cm.currency)
+                        if (!cm.normal.hasAnyPrice) {
+                            stringResource(R.string.pricing_holo_chip_format, formatted)
+                        } else {
+                            formatted
+                        }
+                    } else {
+                        null
+                    }
                 }
+
+                PricingProvider.TCGPLAYER -> {
+                    val tp = pricingState.pricing.tcgplayer
+                    val primaryVariant = tp?.primaryVariant
+                    val price = primaryVariant?.primaryPrice
+                    if (tp != null && price != null) {
+                        val formatted = formatCardPrice(price, tp.currency)
+                        if (primaryVariant.type == TcgPlayerVariantType.HOLOFOIL ||
+                            primaryVariant.type == TcgPlayerVariantType.REVERSE_HOLOFOIL
+                        ) {
+                            stringResource(R.string.pricing_holo_chip_format, formatted)
+                        } else {
+                            formatted
+                        }
+                    } else {
+                        null
+                    }
+                }
+            }
+
+            if (label != null) {
                 Chip(
                     label = label,
-                    containerColor = TcgTheme.colors.tcgGold.copy(alpha = 0.18f),
+                    containerColor = badgeAccent.copy(alpha = 0.18f),
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 )
             } else {

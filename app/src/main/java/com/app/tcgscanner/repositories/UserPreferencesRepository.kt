@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.app.tcgscanner.models.AppLanguage
+import com.app.tcgscanner.models.PricingProvider
 import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -37,10 +38,14 @@ class UserPreferencesRepository(context: Context) {
             val appLanguage = prefs[APP_LANGUAGE_KEY]
                 ?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() }
                 ?: AppLanguage.SYSTEM
+            val pricingProvider = prefs[PRICING_PROVIDER_KEY]
+                ?.let { runCatching { PricingProvider.valueOf(it) }.getOrNull() }
+                ?: PricingProvider.CARDMARKET
 
             UserPreferences(
                 themeMode = themeMode,
                 appLanguage = appLanguage,
+                pricingProvider = pricingProvider,
             )
         }
 
@@ -56,8 +61,15 @@ class UserPreferencesRepository(context: Context) {
         }
     }
 
+    suspend fun setPricingProvider(pricingProvider: PricingProvider) {
+        dataStore.edit { prefs ->
+            prefs[PRICING_PROVIDER_KEY] = pricingProvider.name
+        }
+    }
+
     private companion object {
         val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
         val APP_LANGUAGE_KEY = stringPreferencesKey("app_language")
+        val PRICING_PROVIDER_KEY = stringPreferencesKey("pricing_provider")
     }
 }

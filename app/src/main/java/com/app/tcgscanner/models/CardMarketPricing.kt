@@ -1,6 +1,7 @@
 package com.app.tcgscanner.models
 
 import androidx.compose.runtime.Immutable
+import java.text.DecimalFormat
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -40,9 +41,67 @@ data class CardMarketPricing(
         get() = updated?.substringBefore('T')?.takeIf { it.isNotBlank() }
 }
 
+enum class TcgPlayerVariantType {
+    NORMAL,
+    HOLOFOIL,
+    REVERSE_HOLOFOIL,
+    FIRST_EDITION,
+    FIRST_EDITION_HOLOFOIL,
+    UNLIMITED,
+    UNLIMITED_HOLOFOIL,
+}
+
+@Immutable
+data class TcgPlayerPriceVariant(
+    val type: TcgPlayerVariantType,
+    val market: Float? = null,
+    val low: Float? = null,
+    val mid: Float? = null,
+    val high: Float? = null,
+    val directLow: Float? = null,
+) {
+    val hasAnyPrice: Boolean
+        get() = market != null ||
+            low != null ||
+            mid != null ||
+            high != null ||
+            directLow != null
+
+    val primaryPrice: Float?
+        get() = market ?: mid ?: low ?: directLow ?: high
+}
+
+@Immutable
+data class TcgPlayerPricing(
+    val currency: String = "USD",
+    val updated: String? = null,
+    val variants: List<TcgPlayerPriceVariant> = emptyList(),
+) {
+    val hasAnyPrice: Boolean
+        get() = variants.any { it.hasAnyPrice }
+
+    val updatedDate: String?
+        get() = updated?.substringBefore('T')?.takeIf { it.isNotBlank() }
+
+    val primaryVariant: TcgPlayerPriceVariant?
+        get() = variants.firstOrNull { it.hasAnyPrice }
+
+    val secondaryVariant: TcgPlayerPriceVariant?
+        get() = variants.filter { it.hasAnyPrice }.getOrNull(1)
+}
+
+@Immutable
+data class CardPricing(
+    val cardmarket: CardMarketPricing? = null,
+    val tcgplayer: TcgPlayerPricing? = null,
+) {
+    val hasAnyPrice: Boolean
+        get() = cardmarket?.hasAnyPrice == true || tcgplayer?.hasAnyPrice == true
+}
+
 sealed interface CardPricingState {
     data object Loading : CardPricingState
-    data class Loaded(val pricing: CardMarketPricing) : CardPricingState
+    data class Loaded(val pricing: CardPricing) : CardPricingState
     data object Unavailable : CardPricingState
 }
 
@@ -51,13 +110,23 @@ fun formatCardPrice(
     currencyCode: String,
     locale: Locale = Locale.getDefault(),
 ): String {
+    val normalizedCode = currencyCode.uppercase(Locale.ROOT)
     return runCatching {
         val formatter = NumberFormat.getCurrencyInstance(locale)
-        formatter.currency = Currency.getInstance(currencyCode.uppercase(Locale.ROOT))
+        formatter.currency = Currency.getInstance(normalizedCode)
+        if (normalizedCode == "USD" && formatter is DecimalFormat) {
+            val symbols = formatter.decimalFormatSymbols
+            symbols.currencySymbol = "$"
+            formatter.decimalFormatSymbols = symbols
+        }
         formatter.maximumFractionDigits = 2
         formatter.minimumFractionDigits = 2
         formatter.format(price.toDouble())
     }.getOrElse {
-        String.format(locale, "%.2f %s", price, currencyCode)
+        if (normalizedCode == "USD") {
+            String.format(locale, "$%.2f", price)
+        } else {
+            String.format(locale, "%.2f %s", price, currencyCode)
+        }
     }
 }

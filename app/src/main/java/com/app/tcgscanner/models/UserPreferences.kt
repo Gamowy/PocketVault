@@ -25,7 +25,13 @@ enum class AppLanguage(val languageTag: String?) {
     }
 }
 
+enum class PricingProvider {
+    CARDMARKET,
+    TCGPLAYER,
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val pricingProvider: PricingProvider = PricingProvider.CARDMARKET,
 )
