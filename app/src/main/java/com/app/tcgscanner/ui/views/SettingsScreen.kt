@@ -1031,9 +1031,19 @@ fun AboutScreen(
                 // Feature Highlight Badges
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AboutFeatureRow(
+                        icon = Icons.Outlined.Bolt,
+                        accent = TcgTheme.colors.pokeballRed,
+                        label = stringResource(R.string.about_feature_offline),
+                    )
+                    AboutFeatureRow(
                         icon = Icons.Outlined.AutoAwesome,
                         accent = TcgTheme.colors.holoAccent,
                         label = stringResource(R.string.about_feature_ai),
+                    )
+                    AboutFeatureRow(
+                        icon = Icons.Outlined.CollectionsBookmark,
+                        accent = TcgTheme.colors.cardBackBlue,
+                        label = stringResource(R.string.about_feature_collection),
                     )
                     AboutFeatureRow(
                         icon = Icons.Outlined.Image,
@@ -1044,16 +1054,6 @@ fun AboutScreen(
                         icon = Icons.Outlined.Sell,
                         accent = TcgTheme.colors.scanSuccess,
                         label = stringResource(R.string.about_feature_pricing),
-                    )
-                    AboutFeatureRow(
-                        icon = Icons.Outlined.CollectionsBookmark,
-                        accent = TcgTheme.colors.cardBackBlue,
-                        label = stringResource(R.string.about_feature_collection),
-                    )
-                    AboutFeatureRow(
-                        icon = Icons.Outlined.Bolt,
-                        accent = TcgTheme.colors.pokeballRed,
-                        label = stringResource(R.string.about_feature_offline),
                     )
                 }
             }
