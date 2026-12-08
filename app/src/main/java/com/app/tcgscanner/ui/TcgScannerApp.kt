@@ -78,6 +78,9 @@ fun TcgScannerApp(
             onIdentifyRequested = { imagePath ->
                 scannerViewModel.identifyCard(imagePath)
             },
+            onLoadCardsDetails = { cardIds ->
+                scannerViewModel.loadCardsDetails(cardIds)
+            },
             onOpenCardDetail = { cardId ->
                 navigator.navigate(CardDetailRoute(cardId = cardId))
             },
@@ -96,9 +99,11 @@ fun TcgScannerApp(
         )
         settingsSection(
             userPreferences = userPreferencesState,
+            cachedCardCount = scannerViewModel.cachedCardCount,
             onThemeModeSelected = { currentOnThemeModeSelected(it) },
             onAppLanguageSelected = { currentOnAppLanguageSelected(it) },
             onPricingProviderSelected = { currentOnPricingProviderSelected(it) },
+            onClearCardCache = { scannerViewModel.clearCardCache() },
             onAboutClick = { navigator.navigate(AboutRoute) },
             onBack = { navigator.goBack() },
         )

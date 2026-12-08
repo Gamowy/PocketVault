@@ -1,6 +1,8 @@
 package com.app.tcgscanner.services
 
 import android.util.Log
+import com.app.tcgscanner.db.CachedCardDao
+import com.app.tcgscanner.db.CachedCardEntity
 import com.app.tcgscanner.models.CardDetailInfo
 import com.app.tcgscanner.models.CardMarketPriceVariant
 import com.app.tcgscanner.models.CardMarketPricing
@@ -17,13 +19,17 @@ import io.ktor.client.request.get
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 @Serializable
 data class TcgDexCardDto(
@@ -106,9 +112,24 @@ data class TcgDexTcgPlayerVariantDto(
 )
 
 class TcgDexFetch(
+    private val cachedCardDao: CachedCardDao? = null,
     private val language: String = "en",
+    private val cacheTtlMs: Long = CACHE_TTL_MS,
 ) {
-    private val cardCache = ConcurrentHashMap<String, TcgDexCardDto>()
+    private data class MemoryCacheEntry(
+        val card: TcgDexCardDto,
+        val fetchedAtMs: Long,
+    )
+
+    private val jsonCodec = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
+
+    private val memoryCache = ConcurrentHashMap<String, MemoryCacheEntry>()
+    private val inFlightRequests = ConcurrentHashMap<String, CompletableDeferred<TcgDexCardDto?>>()
+    private val cacheGeneration = AtomicLong(0L)
+
     private val client = HttpClient(OkHttp) {
         engine {
             config {
@@ -117,42 +138,164 @@ class TcgDexFetch(
             }
         }
         install(ContentNegotiation) {
-            json(
-                Json {
-                    ignoreUnknownKeys = true
-                    isLenient = true
-                },
-            )
+            json(jsonCodec)
         }
     }
 
-    suspend fun fetchCardAsync(cardId: String): TcgDexCardDto? {
-        cardCache[cardId]?.let { return it }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val url = "$BASE_URL/$language/cards/${cardId.encodeURLPathPart()}"
-                val response = client.get(url)
-                if (!response.status.isSuccess()) {
-                    Log.w(TAG, "TCGdex HTTP ${response.status.value} for id=$cardId")
-                    return@runCatching null
+    fun observeCachedCardCount(): Flow<Int> = cachedCardDao?.observeCount() ?: flowOf(0)
+
+    suspend fun clearCache() {
+        cacheGeneration.incrementAndGet()
+        memoryCache.clear()
+        withContext(Dispatchers.IO) {
+            runCatching { cachedCardDao?.clearAll() }
+                .onFailure { error ->
+                    Log.w(TAG, "Failed to clear Room card cache", error)
                 }
-                response.body<TcgDexCardDto>().also { fetched ->
-                    cardCache[cardId] = fetched
-                }
-            }.onFailure { error ->
-                Log.w(TAG, "Failed to fetch TCGdex card for id=$cardId", error)
-            }.getOrNull()
         }
+    }
+
+    suspend fun fetchCardAsync(
+        cardId: String,
+        forceRefresh: Boolean = false,
+    ): TcgDexCardDto? {
+        val startGeneration = cacheGeneration.get()
+        val now = System.currentTimeMillis()
+        if (!forceRefresh) {
+            memoryCache[cardId]?.let { entry ->
+                if (now - entry.fetchedAtMs < cacheTtlMs) {
+                    return entry.card
+                }
+            }
+        }
+
+        val deferred = CompletableDeferred<TcgDexCardDto?>()
+        val existing = inFlightRequests.putIfAbsent(cardId, deferred)
+        if (existing != null) {
+            return existing.await()
+        }
+
+        return try {
+            val result = withContext(Dispatchers.IO) {
+                fetchFromDiskOrNetwork(
+                    cardId = cardId,
+                    forceRefresh = forceRefresh,
+                    now = System.currentTimeMillis(),
+                    startGeneration = startGeneration,
+                )
+            }
+            deferred.complete(result)
+            result
+        } finally {
+            inFlightRequests.remove(cardId, deferred)
+            if (!deferred.isCompleted) {
+                deferred.complete(null)
+            }
+        }
+    }
+
+    private suspend fun fetchFromDiskOrNetwork(
+        cardId: String,
+        forceRefresh: Boolean,
+        now: Long,
+        startGeneration: Long,
+    ): TcgDexCardDto? {
+        val dao = cachedCardDao
+        var staleFallback: TcgDexCardDto? = null
+
+        if (!forceRefresh && dao != null) {
+            val cachedEntity = runCatching { dao.getById(cardId) }
+                .onFailure { error ->
+                    Log.w(TAG, "Failed to read cached card id=$cardId from Room", error)
+                }
+                .getOrNull()
+
+            if (cachedEntity != null) {
+                val decoded = runCatching {
+                    jsonCodec.decodeFromString<TcgDexCardDto>(cachedEntity.payloadJson)
+                }.onFailure { error ->
+                    Log.w(TAG, "Failed to decode cached card id=$cardId", error)
+                }.getOrNull()
+
+                if (decoded != null) {
+                    if (now - cachedEntity.fetchedAtMs < cacheTtlMs) {
+                        memoryCache[cardId] = MemoryCacheEntry(
+                            card = decoded,
+                            fetchedAtMs = cachedEntity.fetchedAtMs,
+                        )
+                        return decoded
+                    }
+                    staleFallback = decoded
+                }
+            }
+        }
+
+        val networkCard = runCatching {
+            val url = "$BASE_URL/$language/cards/${cardId.encodeURLPathPart()}"
+            val response = client.get(url)
+            if (!response.status.isSuccess()) {
+                Log.w(TAG, "TCGdex HTTP ${response.status.value} for id=$cardId")
+                return@runCatching null
+            }
+            response.body<TcgDexCardDto>()
+        }.onFailure { error ->
+            Log.w(TAG, "Failed to fetch TCGdex card for id=$cardId", error)
+        }.getOrNull()
+
+        if (networkCard != null) {
+            val fetchedAt = System.currentTimeMillis()
+            if (cacheGeneration.get() == startGeneration) {
+                memoryCache[cardId] = MemoryCacheEntry(card = networkCard, fetchedAtMs = fetchedAt)
+                if (dao != null) {
+                    runCatching {
+                        dao.upsert(networkCard.toCachedEntity(jsonCodec, fetchedAt))
+                        dao.pruneToLimit(MAX_CACHED_CARDS)
+                    }.onFailure { error ->
+                        Log.w(TAG, "Failed to persist cached card id=$cardId to Room", error)
+                    }
+                }
+            }
+            return networkCard
+        }
+
+        return staleFallback
     }
 
     fun close() {
         client.close()
     }
 
-    private companion object {
-        const val TAG = "TcgDexFetch"
-        const val BASE_URL = "https://api.tcgdex.net/v2"
+    companion object {
+        const val CACHE_TTL_MS: Long = 24L * 60L * 60L * 1000L
+        private const val MAX_CACHED_CARDS = 500
+        private const val TAG = "TcgDexFetch"
+        private const val BASE_URL = "https://api.tcgdex.net/v2"
     }
+}
+
+private fun TcgDexCardDto.toCachedEntity(
+    json: Json,
+    fetchedAtMs: Long,
+): CachedCardEntity {
+    val cardmarketPricing = resolveCardMarketPricing()
+    val cardmarketPrimary = cardmarketPricing?.let { cm ->
+        val variant = if (cm.normal.hasAnyPrice) cm.normal else cm.holo
+        variant.primaryPrice
+    }
+    val tcgplayerPrimary = resolveTcgPlayerPricing()?.primaryVariant?.primaryPrice
+
+    return CachedCardEntity(
+        cardId = id,
+        name = name,
+        setId = set?.id ?: id.substringBefore("-"),
+        setName = set?.name.orEmpty(),
+        localId = localId,
+        rarity = rarity?.takeIf { it.isNotBlank() },
+        cardmarketPrice = cardmarketPrimary,
+        tcgplayerPrice = tcgplayerPrimary,
+        payloadJson = json.encodeToString(this),
+        fetchedAtMs = fetchedAtMs,
+    )
 }
 
 fun TcgDexCardDto.resolveImageUrl(

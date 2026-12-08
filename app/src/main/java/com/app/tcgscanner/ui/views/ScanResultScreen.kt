@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +96,7 @@ fun ScanResultScreen(
     scannerState: StateFlow<CardScannerUiState>,
     pricingProvider: PricingProvider,
     onIdentifyRequested: (imagePath: String) -> Unit,
+    onLoadCardsDetails: (cardIds: List<String>) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -103,6 +105,17 @@ fun ScanResultScreen(
 
     val result = currentScannerState.result?.takeIf { it.imagePath == imagePath }
     val scannerError = currentScannerState.error
+
+    val missingCardIds = result?.topMatches
+        ?.map { it.card.id }
+        ?.filter { it !in currentScannerState.cardDetails }
+        .orEmpty()
+
+    LaunchedEffect(missingCardIds) {
+        if (missingCardIds.isNotEmpty()) {
+            onLoadCardsDetails(missingCardIds)
+        }
+    }
 
     val accentForStatus = when (result?.status) {
         RecognitionStatus.RECOGNIZED -> TcgTheme.colors.scanSuccess

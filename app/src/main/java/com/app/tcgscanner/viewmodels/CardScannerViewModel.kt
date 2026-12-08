@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.tcgscanner.R
+import com.app.tcgscanner.db.TcgScannerDatabase
 import com.app.tcgscanner.models.CardDetailsState
 import com.app.tcgscanner.models.CardMeta
 import com.app.tcgscanner.models.CardPricingState
@@ -21,12 +22,15 @@ import com.app.tcgscanner.services.resolveImageUrl
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.LiteRtException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -56,7 +60,10 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     private val scope = CoroutineScope(
         SupervisorJob() + executor.asCoroutineDispatcher(),
     )
-    private val tcgDexFetch = TcgDexFetch()
+    private val tcgDexFetch = TcgDexFetch(
+        cachedCardDao = TcgScannerDatabase.getInstance(app).cachedCardDao(),
+    )
+    private val activeFetchJobs = mutableSetOf<Job>()
 
     private var recognizer: CardRecognizer? = null
     private var cachedIndex: CardIndexData? = null
@@ -64,6 +71,13 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _uiState = MutableStateFlow(CardScannerUiState())
     val uiState: StateFlow<CardScannerUiState> = _uiState.asStateFlow()
+
+    val cachedCardCount: StateFlow<Int> = tcgDexFetch.observeCachedCardCount()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0,
+        )
 
     fun load(preferred: Accelerator = Accelerator.GPU) {
         preferredAccelerator = preferred
@@ -212,15 +226,8 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
     private fun fetchCardDetails(cardIds: List<String>) {
         val currentState = _uiState.value
         val idsToFetch = cardIds.distinct().filter { id ->
-            val currentImage = currentState.cardImages[id]
-            val currentPricing = currentState.cardPricing[id]
             val currentDetails = currentState.cardDetails[id]
-            currentImage == null ||
-                currentImage is CardImageState.Unavailable ||
-                currentPricing == null ||
-                currentPricing is CardPricingState.Unavailable ||
-                currentDetails == null ||
-                currentDetails is CardDetailsState.Unavailable
+            currentDetails == null || currentDetails is CardDetailsState.Unavailable
         }
         if (idsToFetch.isEmpty()) return
 
@@ -238,8 +245,10 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
 
-        viewModelScope.launch {
-            for (cardId in idsToFetch) {
+        // Fetch all requested cards concurrently so cache hits resolve immediately
+        // and uncached Top-5 candidates don't wait on one another.
+        idsToFetch.forEach { cardId ->
+            val job = viewModelScope.launch {
                 val card = tcgDexFetch.fetchCardAsync(cardId)
                 val highResUrl = card?.resolveImageUrl(highQuality = true)
                 val lowResUrl = card?.resolveImageUrl(highQuality = false)
@@ -263,11 +272,32 @@ class CardScannerViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             }
+            activeFetchJobs.add(job)
+            job.invokeOnCompletion { activeFetchJobs.remove(job) }
         }
     }
 
     fun loadCardDetails(cardId: String) {
         fetchCardDetails(listOf(cardId))
+    }
+
+    fun loadCardsDetails(cardIds: List<String>) {
+        fetchCardDetails(cardIds)
+    }
+
+    fun clearCardCache() {
+        activeFetchJobs.toList().forEach { it.cancel() }
+        activeFetchJobs.clear()
+        _uiState.update { state ->
+            state.copy(
+                cardImages = emptyMap(),
+                cardPricing = emptyMap(),
+                cardDetails = emptyMap(),
+            )
+        }
+        viewModelScope.launch {
+            tcgDexFetch.clearCache()
+        }
     }
 
     fun findCardMeta(cardId: String): CardMeta? = cachedIndex?.findById(cardId)

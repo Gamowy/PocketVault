@@ -35,14 +35,21 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -72,21 +80,28 @@ import com.app.tcgscanner.ui.navigation.AboutRoute
 import com.app.tcgscanner.ui.navigation.SettingsRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 fun EntryProviderScope<NavKey>.settingsSection(
     userPreferences: State<UserPreferences>,
+    cachedCardCount: StateFlow<Int>,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
     onPricingProviderSelected: (PricingProvider) -> Unit,
+    onClearCardCache: () -> Unit,
     onAboutClick: () -> Unit,
     onBack: () -> Unit,
 ) {
     entry<SettingsRoute> {
+        val currentCachedCount by cachedCardCount.collectAsStateWithLifecycle()
         SettingsScreen(
             userPreferences = userPreferences.value,
+            cachedCardCount = currentCachedCount,
             onThemeModeSelected = onThemeModeSelected,
             onAppLanguageSelected = onAppLanguageSelected,
             onPricingProviderSelected = onPricingProviderSelected,
+            onClearCardCache = onClearCardCache,
             onAboutClick = onAboutClick,
         )
     }
@@ -101,17 +116,24 @@ fun EntryProviderScope<NavKey>.settingsSection(
 @Composable
 fun SettingsScreen(
     userPreferences: UserPreferences,
+    cachedCardCount: Int,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAppLanguageSelected: (AppLanguage) -> Unit,
     onPricingProviderSelected: (PricingProvider) -> Unit,
+    onClearCardCache: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val cacheClearedMessage = stringResource(R.string.settings_cache_cleared_message)
+
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
         accentColor = TcgTheme.colors.pokeballRed,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
             PokedexScreenHeader(
                 title = stringResource(R.string.nav_settings),
             )
@@ -272,6 +294,102 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    // Card Cache & Pricing Refresh Card
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Storage,
+                                        contentDescription = null,
+                                        tint = TcgTheme.colors.holoAccent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_cache_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (cachedCardCount > 0) {
+                                        TcgTheme.colors.holoAccent.copy(alpha = 0.16f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                ) {
+                                    Text(
+                                        text = if (cachedCardCount > 0) {
+                                            stringResource(R.string.settings_cache_count, cachedCardCount)
+                                        } else {
+                                            stringResource(R.string.settings_cache_empty)
+                                        },
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (cachedCardCount > 0) {
+                                            TcgTheme.colors.holoAccent
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(R.string.settings_cache_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            FilledTonalButton(
+                                onClick = {
+                                    onClearCardCache()
+                                    coroutineScope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(cacheClearedMessage)
+                                    }
+                                },
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_cache_clear_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Application / About Section
@@ -325,6 +443,14 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
             }
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
 }
@@ -801,9 +927,11 @@ private fun SettingsScreenPreview() {
     TcgScannerTheme {
         SettingsScreen(
             userPreferences = UserPreferences(),
+            cachedCardCount = 12,
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
             onPricingProviderSelected = {},
+            onClearCardCache = {},
             onAboutClick = {},
         )
     }
@@ -819,9 +947,11 @@ private fun SettingsScreenDarkPreview() {
                 appLanguage = AppLanguage.POLISH,
                 pricingProvider = PricingProvider.TCGPLAYER,
             ),
+            cachedCardCount = 42,
             onThemeModeSelected = {},
             onAppLanguageSelected = {},
             onPricingProviderSelected = {},
+            onClearCardCache = {},
             onAboutClick = {},
         )
     }

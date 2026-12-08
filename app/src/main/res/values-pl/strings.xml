@@ -103,6 +103,12 @@
     <string name="settings_language_polish">Polski</string>
     <string name="settings_pricing_provider_title">Domyślne źródło cen</string>
     <string name="settings_pricing_provider_subtitle">Wyświetlane w wynikach skanowania i jako pierwsze w szczegółach karty</string>
+    <string name="settings_cache_title">Pamięć podręczna i ceny</string>
+    <string name="settings_cache_subtitle">Dane i ceny kart są zapisywane w pamięci na 24 godziny</string>
+    <string name="settings_cache_count">Zapisano: %1$d</string>
+    <string name="settings_cache_empty">Pusta</string>
+    <string name="settings_cache_clear_action">Wyczyść pamięć i zaktualizuj ceny</string>
+    <string name="settings_cache_cleared_message">Wyczyszczono pamięć — ceny odświeżą się przy następnym otwarciu</string>
     <string name="action_cancel">Anuluj</string>
     <string name="settings_about_title">TcgScanner</string>
     <string name="settings_about_subtitle">Informacje o aplikacji</string>

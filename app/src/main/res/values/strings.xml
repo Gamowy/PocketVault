@@ -115,6 +115,12 @@
     <string name="settings_language_polish">Polish</string>
     <string name="settings_pricing_provider_title">Default pricing provider</string>
     <string name="settings_pricing_provider_subtitle">Shown on scan results and placed first in card details</string>
+    <string name="settings_cache_title">Card cache &amp; prices</string>
+    <string name="settings_cache_subtitle">Card details and prices are cached for 24 hours</string>
+    <string name="settings_cache_count">%1$d cached</string>
+    <string name="settings_cache_empty">Empty</string>
+    <string name="settings_cache_clear_action">Clear cache &amp; update prices</string>
+    <string name="settings_cache_cleared_message">Cache cleared — prices will refresh on next view</string>
     <string name="action_cancel">Cancel</string>
     <string name="settings_about_title">About TcgScanner</string>
     <string name="settings_about_subtitle">Info about app</string>
