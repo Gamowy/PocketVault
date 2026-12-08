@@ -126,8 +126,9 @@
     <string name="settings_about_subtitle">Info about app</string>
     <string name="about_title">About</string>
     <string name="about_description">App to scan cards and track your collection.</string>
-    <string name="about_feature_ai">On-device LiteRT</string>
-    <string name="about_feature_database">TCGdex Artwork</string>
+    <string name="about_feature_ai">On-device LiteRT Model</string>
+    <string name="about_feature_database">Card data and artwork from TCGdex</string>
+    <string name="about_feature_pricing">Card Prices from CardMarket &amp; TCGPlayer</string>
     <string name="about_feature_offline">Fast Card Scan</string>
 
     <!-- Recognition & model errors -->

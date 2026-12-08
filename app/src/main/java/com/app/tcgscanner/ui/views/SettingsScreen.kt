@@ -872,6 +872,11 @@ fun AboutScreen(
                         label = stringResource(R.string.about_feature_database),
                     )
                     AboutFeatureRow(
+                        icon = Icons.Outlined.Sell,
+                        accent = TcgTheme.colors.scanSuccess,
+                        label = stringResource(R.string.about_feature_pricing),
+                    )
+                    AboutFeatureRow(
                         icon = Icons.Outlined.Bolt,
                         accent = TcgTheme.colors.pokeballRed,
                         label = stringResource(R.string.about_feature_offline),

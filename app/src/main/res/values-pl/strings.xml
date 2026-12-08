@@ -114,8 +114,9 @@
     <string name="settings_about_subtitle">Informacje o aplikacji</string>
     <string name="about_title">O aplikacji</string>
     <string name="about_description">Aplikacja do skanowania kart i śledzenia kolekcji.</string>
-    <string name="about_feature_ai">LiteRT na urządzeniu</string>.
-    <string name="about_feature_database">Grafiki TCGdex</string>
+    <string name="about_feature_ai">Lokalny model LiteRT na urządzeniu</string>.
+    <string name="about_feature_database">Dane o kartach i grafiki z TCGdex</string>
+    <string name="about_feature_pricing">Ceny kart z CardMarket i TCGPlayer</string>
     <string name="about_feature_offline">Szybki skan kart</string>
 
     <!-- Recognition & model errors -->
