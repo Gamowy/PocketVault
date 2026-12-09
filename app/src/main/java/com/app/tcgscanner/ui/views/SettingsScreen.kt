@@ -81,6 +81,7 @@ import com.app.tcgscanner.models.ThemeMode
 import com.app.tcgscanner.models.UserPreferences
 import com.app.tcgscanner.ui.components.AppLogo
 import com.app.tcgscanner.ui.components.PokedexScreenHeader
+import com.app.tcgscanner.ui.components.TCG_FLOATING_NAV_BAR_CLEARANCE
 import com.app.tcgscanner.ui.components.TcgBackdrop
 import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.AboutRoute
@@ -563,7 +564,11 @@ fun SettingsScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .height(TCG_FLOATING_NAV_BAR_CLEARANCE + 8.dp),
+                )
             }
             }
 
@@ -571,7 +576,12 @@ fun SettingsScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .navigationBarsPadding()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = TCG_FLOATING_NAV_BAR_CLEARANCE + 4.dp,
+                    ),
             )
         }
     }

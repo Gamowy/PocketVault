@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -93,6 +94,7 @@ import com.app.tcgscanner.ui.components.CameraScannerViewfinder
 import com.app.tcgscanner.ui.components.POKEMON_CARD_ASPECT_RATIO
 import com.app.tcgscanner.ui.components.PokeballEmblem
 import com.app.tcgscanner.ui.components.PokedexScreenHeader
+import com.app.tcgscanner.ui.components.TCG_FLOATING_NAV_BAR_CLEARANCE
 import com.app.tcgscanner.ui.components.TcgBackdrop
 import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.ScanResultRoute
@@ -182,7 +184,14 @@ fun ScannerScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = TCG_FLOATING_NAV_BAR_CLEARANCE),
+            )
+        },
     ) { innerPadding ->
         if (!hasCameraPermission) {
             CameraPermissionPrompt(
@@ -265,7 +274,13 @@ fun ScannerScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                        .navigationBarsPadding()
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = 18.dp,
+                            bottom = TCG_FLOATING_NAV_BAR_CLEARANCE + 8.dp,
+                        ),
                 )
             }
         }
@@ -483,7 +498,8 @@ private fun CameraPermissionPrompt(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = TCG_FLOATING_NAV_BAR_CLEARANCE),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(

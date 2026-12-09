@@ -36,15 +36,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -71,6 +74,11 @@ import com.app.tcgscanner.viewmodels.CardImageState
 const val POKEMON_CARD_ASPECT_RATIO = 2.5f / 3.5f
 
 /**
+ * Bottom clearance above system navigation bar insets for content overlaid by [TcgFloatingNavBar].
+ */
+val TCG_FLOATING_NAV_BAR_CLEARANCE = 84.dp
+
+/**
  * Subtle Poké Ball watermark and atmospheric radial glow backdrop used across app screens.
  */
 @Composable
@@ -84,67 +92,78 @@ fun TcgBackdrop(
     val secondaryGlow = TcgTheme.colors.cardBackBlue.copy(alpha = 0.06f)
     val primaryGlow = accentColor.copy(alpha = 0.07f)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(surfaceColor),
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            // Soft top-right brand glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow, Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.08f),
-                    radius = size.minDimension * 0.78f,
-                ),
-                radius = size.minDimension * 0.78f,
-                center = Offset(size.width * 0.92f, size.height * 0.08f),
-            )
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(surfaceColor)
+                .drawWithCache {
+                    val primaryCenter = Offset(size.width * 0.92f, size.height * 0.08f)
+                    val primaryRadius = size.minDimension * 0.78f
+                    val primaryBrush = Brush.radialGradient(
+                        colors = listOf(primaryGlow, Color.Transparent),
+                        center = primaryCenter,
+                        radius = primaryRadius,
+                    )
 
-            // Subtle bottom-left blue glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(secondaryGlow, Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.88f),
-                    radius = size.minDimension * 0.7f,
-                ),
-                radius = size.minDimension * 0.7f,
-                center = Offset(size.width * 0.08f, size.height * 0.88f),
-            )
+                    val secondaryCenter = Offset(size.width * 0.08f, size.height * 0.88f)
+                    val secondaryRadius = size.minDimension * 0.7f
+                    val secondaryBrush = Brush.radialGradient(
+                        colors = listOf(secondaryGlow, Color.Transparent),
+                        center = secondaryCenter,
+                        radius = secondaryRadius,
+                    )
 
-            // Oversized subtle Poké Ball watermark in top-right corner
-            val radius = size.minDimension * 0.36f
-            val center = Offset(size.width * 0.94f, size.height * 0.11f)
-            val stroke = Stroke(width = 16.dp.toPx())
-            val innerRingRadius = radius * 0.30f
+                    val watermarkRadius = size.minDimension * 0.36f
+                    val watermarkCenter = Offset(size.width * 0.94f, size.height * 0.11f)
+                    val innerRingRadius = watermarkRadius * 0.30f
+                    val outerStroke = Stroke(width = 16.dp.toPx())
+                    val bandStrokeWidth = 14.dp.toPx()
+                    val innerStroke = Stroke(width = 12.dp.toPx())
+                    val leftBandStart = Offset(watermarkCenter.x - watermarkRadius, watermarkCenter.y)
+                    val leftBandEnd = Offset(watermarkCenter.x - innerRingRadius, watermarkCenter.y)
+                    val rightBandStart = Offset(watermarkCenter.x + innerRingRadius, watermarkCenter.y)
+                    val rightBandEnd = Offset(watermarkCenter.x + watermarkRadius, watermarkCenter.y)
 
-            drawCircle(
-                color = watermarkColor,
-                radius = radius,
-                center = center,
-                style = stroke,
-            )
-            drawLine(
-                color = watermarkColor,
-                start = Offset(center.x - radius, center.y),
-                end = Offset(center.x - innerRingRadius, center.y),
-                strokeWidth = 14.dp.toPx(),
-            )
-            drawLine(
-                color = watermarkColor,
-                start = Offset(center.x + innerRingRadius, center.y),
-                end = Offset(center.x + radius, center.y),
-                strokeWidth = 14.dp.toPx(),
-            )
-            drawCircle(
-                color = watermarkColor,
-                radius = innerRingRadius,
-                center = center,
-                style = Stroke(width = 12.dp.toPx()),
-            )
-        }
-
-        content()
+                    onDrawBehind {
+                        drawCircle(
+                            brush = primaryBrush,
+                            radius = primaryRadius,
+                            center = primaryCenter,
+                        )
+                        drawCircle(
+                            brush = secondaryBrush,
+                            radius = secondaryRadius,
+                            center = secondaryCenter,
+                        )
+                        drawCircle(
+                            color = watermarkColor,
+                            radius = watermarkRadius,
+                            center = watermarkCenter,
+                            style = outerStroke,
+                        )
+                        drawLine(
+                            color = watermarkColor,
+                            start = leftBandStart,
+                            end = leftBandEnd,
+                            strokeWidth = bandStrokeWidth,
+                        )
+                        drawLine(
+                            color = watermarkColor,
+                            start = rightBandStart,
+                            end = rightBandEnd,
+                            strokeWidth = bandStrokeWidth,
+                        )
+                        drawCircle(
+                            color = watermarkColor,
+                            radius = innerRingRadius,
+                            center = watermarkCenter,
+                            style = innerStroke,
+                        )
+                    }
+                },
+            content = content,
+        )
     }
 }
 
