@@ -1,4 +1,4 @@
-# TcgScanner
+# PocketVault
 
 An Android application for real-time, on-device **Pokémon Trading Card Game (TCG)** card recognition, live market pricing lookup, and local collection tracking.
 

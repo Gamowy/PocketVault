@@ -164,7 +164,7 @@
     <string name="settings_collection_wipe_confirm">Usuń wszystko</string>
     <string name="settings_collection_wiped_message">Kolekcja została wyczyszczona</string>
     <string name="action_cancel">Anuluj</string>
-    <string name="settings_about_title">TcgScanner</string>
+    <string name="settings_about_title">PocketVault</string>
     <string name="settings_about_subtitle">Informacje o aplikacji</string>
     <string name="about_title">O aplikacji</string>
     <string name="about_description">Aplikacja do skanowania kart i śledzenia kolekcji.</string>

@@ -30,7 +30,7 @@ import com.app.tcgscanner.R
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 
 /**
- * Displays the TcgScanner app logo composed from the adaptive launcher icon layers,
+ * Displays the PocketVault app logo composed from the adaptive launcher icon layers,
  * cropped to the standard Android adaptive icon visible viewport (72/108 = 1.5x zoom).
  */
 @Composable

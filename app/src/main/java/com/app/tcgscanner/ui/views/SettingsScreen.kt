@@ -1,11 +1,21 @@
 package com.app.tcgscanner.ui.views
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -980,6 +991,11 @@ fun AboutScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showEasterEgg by remember { mutableStateOf(false) }
+    val logoRotation = remember { Animatable(0f) }
+    val logoScale = remember { Animatable(1f) }
+    val coroutineScope = rememberCoroutineScope()
+
     TcgBackdrop(
         modifier = modifier.fillMaxSize(),
         accentColor = TcgTheme.colors.pokeballRed,
@@ -1021,7 +1037,43 @@ fun AboutScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppLogo(modifier = Modifier.size(76.dp))
+                        AppLogo(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .graphicsLayer {
+                                    rotationZ = logoRotation.value
+                                    scaleX = logoScale.value
+                                    scaleY = logoScale.value
+                                }
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    showEasterEgg = !showEasterEgg
+                                    coroutineScope.launch {
+                                        launch {
+                                            logoScale.animateTo(1.14f, tween(110))
+                                            logoScale.animateTo(
+                                                1f,
+                                                spring(
+                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                    stiffness = Spring.StiffnessMedium,
+                                                ),
+                                            )
+                                        }
+                                        launch {
+                                            val target = logoRotation.targetValue + 360f
+                                            logoRotation.animateTo(
+                                                target,
+                                                spring(
+                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                    stiffness = Spring.StiffnessLow,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                },
+                        )
 
                         Text(
                             text = stringResource(R.string.app_name),
@@ -1035,6 +1087,32 @@ fun AboutScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
+
+                        AnimatedVisibility(
+                            visible = showEasterEgg,
+                            enter = fadeIn(tween(260)) + expandVertically(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            ),
+                            exit = fadeOut(tween(180)) + shrinkVertically(tween(200)),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = TcgTheme.colors.holoAccent.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, rememberHoloBorderBrush(alpha = 0.7f)),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.about_easter_egg),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
                     }
                 }
 

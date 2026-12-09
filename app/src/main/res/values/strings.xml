@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">TcgScanner</string>
+    <string name="app_name" translatable="false">PocketVault</string>
 
     <!-- Navigation & common -->
     <string name="nav_scanner">Scanner</string>
@@ -177,10 +177,11 @@
     <string name="settings_collection_wipe_confirm">Wipe all</string>
     <string name="settings_collection_wiped_message">Collection wiped</string>
     <string name="action_cancel">Cancel</string>
-    <string name="settings_about_title">About TcgScanner</string>
+    <string name="settings_about_title">About PocketVault</string>
     <string name="settings_about_subtitle">Info about app</string>
     <string name="about_title">About</string>
     <string name="about_description">App to scan cards and track your collection.</string>
+    <string name="about_easter_egg" translatable="false">Made with ❤️ by Monkey Testing &amp; Gemini 4 Neon</string>
     <string name="about_feature_ai">On-device LiteRT Model</string>
     <string name="about_feature_database">Card Data &amp; Artwork From TCGdex</string>
     <string name="about_feature_pricing">Card Prices from CardMarket &amp; TCGPlayer</string>

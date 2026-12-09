@@ -1,4 +1,4 @@
-# TcgScanner Testing Strategy
+# PocketVault Testing Strategy
 
 This document describes the testing architecture, dependency injection setup (**Koin**), planned test suites, remaining prerequisites, and Gradle commands for **TcgScanner**.
 
