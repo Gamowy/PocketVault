@@ -30,8 +30,9 @@ ART_BOX = (32, 56, 368, 280)  # x0, y0, x1, y1 ilustracji na karcie 400x560
 INSETS = (0.0, 0.02, 0.04, 0.06, 0.08)  # wcięcia wycinków z ramki (ułamek wymiaru ramki z każdej strony)
 PHASH_WEIGHT = 0.5  # hybrid = emb_sim + PHASH_WEIGHT * phash_sim
 FRAME_MARGIN = 0.05  # margines tła w symulowanej ramce (eval, golden)
-# Pewność = hybrid top-1 + przewaga nad najlepszą kartą o innej nazwie. Progi z threshold-data na val (2026-11-28).
-CONF_HIGH = 1.06  # od tego: "recognized"
+# Pewność = hybrid top-1 + przewaga nad najlepszą kartą o innej nazwie. Progi z threshold-data: val (2026-11-28)
+# + zdjęcia bez karty (2026-12-06, przy 1,06 plakat dostawał "recognized"; 1,10 = 0 fałszywych na 72 ramkach).
+CONF_HIGH = 1.10  # od tego: "recognized"
 CONF_LOW = 0.92  # poniżej: "not_recognized"; pomiędzy: "uncertain" (pokaż top-5 do wyboru)
 
 
@@ -124,7 +125,7 @@ def hex_bits(bits: np.ndarray) -> str:
 
 
 class PhonePipeline:
-    def __init__(self, export_dir: str | Path, num_threads: int = 4):
+    def __init__(self, export_dir: str | Path, num_threads: int = 4, model_file: str = "card_embedder.tflite"):
         from ai_edge_litert.interpreter import Interpreter
 
         d = Path(export_dir)
@@ -133,7 +134,7 @@ class PhonePipeline:
         self.emb = np.fromfile(d / "card_embeddings.f16", dtype="<f2").reshape(n, 960).astype(np.float32)
         ph = np.unpackbits(np.fromfile(d / "card_phash.bin", dtype=np.uint8).reshape(n, 64), axis=1).astype(bool)
         self.ph_full, self.ph_art = ph[:, :256], ph[:, 256:]
-        self.interp = Interpreter(str(d / "card_embedder.tflite"), num_threads=num_threads)
+        self.interp = Interpreter(str(d / model_file), num_threads=num_threads)
         self.interp.allocate_tensors()
         self._in = self.interp.get_input_details()[0]["index"]
         self._out = self.interp.get_output_details()[0]["index"]
@@ -218,8 +219,18 @@ def _sim_frame(img_bgr, quad, margin=FRAME_MARGIN):
     return img_bgr[y0:y1, x0:x1, ::-1].copy()
 
 
+def _center_frame(img_bgr, frac=0.7):
+    """Ramka 5:7 na środku kadru, szeroka na frac szerokości zdjęcia (jak nakładka w aplikacji) -> RGB."""
+    H, W = img_bgr.shape[:2]
+    h = min(H, int(frac * W * 7 / 5))
+    w = int(h * 5 / 7)
+    x0, y0 = (W - w) // 2, (H - h) // 2
+    return img_bgr[y0:y0 + h, x0:x0 + w, ::-1].copy()
+
+
 def cmd_eval(a):
-    pipe = PhonePipeline(a.export)
+    pipe = PhonePipeline(a.export, model_file=a.model)
+    print(f"Model: {a.model}")
     row = {c["id"]: i for i, c in enumerate(pipe.meta)}
     n = hit_full = hit_frame = n_frame = 0
     for f, label, _, img in _photos(Path(a.photos)):
@@ -424,6 +435,17 @@ def cmd_threshold_data(a):
             rows.append({**base, "kind": "neg_out" if known else "neg_real", "score": s, "margin": m,
                          "pred": pipe.meta[i]["id"], "correct": 0, "art_correct": 0})
             print(f"{rows[-1]['kind']:8s} {label:12s} {s:.3f} {m:.3f}", flush=True)
+    # Zdjęcia bez żadnej karty: ramka 5:7 na środku kadru, jak w aplikacji.
+    from cardrec.index import IMG_EXT, read_image
+
+    nocard = Path(a.nocard)
+    for f in sorted(p for p in nocard.rglob("*") if p.suffix.lower() in IMG_EXT) if nocard.exists() else []:
+        hyb = [pipe.score_card(c if r == 0 else rotate180(c))["hybrid"]
+               for c in frame_crops(_center_frame(read_image(f))) for r in (0, 180)]
+        s, i, m = features(hyb, None)
+        rows.append({"image": str(f), "source": nocard.name, "label": "", "kind": "neg_nocard", "score": s, "margin": m,
+                     "pred": pipe.meta[i]["id"], "correct": 0, "art_correct": 0})
+        print(f"neg_nocard {f.name:12s} {s:.3f} {m:.3f}", flush=True)
     with open(a.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
@@ -432,10 +454,16 @@ def cmd_threshold_data(a):
 
 
 def cmd_check(a):
-    """Tak samo powinien wyglądać test w aplikacji: wejście z PNG, porównanie każdego etapu z cases.json."""
+    """Tak samo powinien wyglądać test w aplikacji: wejście z PNG, porównanie każdego etapu z cases.json.
+
+    --loose: tolerancje dla modelu float16 albo delegata GPU/NNAPI (liczą w float16): zgodne top-1, orientacja
+    i status, wyniki ±0,005, cos embeddingu ≥ 0,999. Dalsze miejsca top-5 mają wyniki prawie równe i mogą się zamienić.
+    """
     from PIL import Image
 
-    pipe = PhonePipeline(a.export)
+    pipe = PhonePipeline(a.export, model_file=a.model)
+    cos_min, tol_score, tol_conf = (0.999, 5e-3, 5e-3) if a.loose else (0.9999, 1e-3, 2e-3)
+    print(f"Model: {a.model}, tolerancje: {'luźne (float16)' if a.loose else 'ścisłe (float32)'}")
     gold = Path(a.export) / "golden"
     spec = json.loads((gold / "cases.json").read_text(encoding="utf-8"))
     png = lambda name: np.asarray(Image.open(gold / name).convert("RGB"))
@@ -454,26 +482,28 @@ def cmd_check(a):
             cos = float(s["embedding"] @ e / np.linalg.norm(e))
             if nb > 8:
                 errs.append(f"rot{rot}: pHash różni się o {nb} bitów")
-            if cos < 0.9999:
+            if cos < cos_min:
                 errs.append(f"rot{rot}: cos embeddingu {cos:.6f}")
         for key, got in (("result", pipe.recognize_cards([card])), ("frame", None)):
             if key == "frame":
                 if "frame" not in c:
                     continue
                 got = pipe.recognize_frame(png(c["frame"]["png"]))
-                if INSETS[got["candidate"]] != c["frame"]["best_inset"]:
+                if not a.loose and INSETS[got["candidate"]] != c["frame"]["best_inset"]:
                     errs.append(f"frame: wcięcie {INSETS[got['candidate']]} zamiast {c['frame']['best_inset']}")
             exp = c[key]
             if got["rotation"] != exp["rotation"]:
                 errs.append(f"{key}: orientacja {got['rotation']} zamiast {exp['rotation']}")
-            if [t["id"] for t in got["top"]] != [t["id"] for t in exp["top5"]]:
-                errs.append(f"{key}: top-5 {[t['id'] for t in got['top']]} zamiast {[t['id'] for t in exp['top5']]}")
+            ids, exp_ids = [t["id"] for t in got["top"]], [t["id"] for t in exp["top5"]]
+            if (ids[:1] if a.loose else ids) != (exp_ids[:1] if a.loose else exp_ids):
+                errs.append(f"{key}: top-5 {ids} zamiast {exp_ids}")
             if got["status"] != exp["status"]:
                 errs.append(f"{key}: status {got['status']} zamiast {exp['status']}")
-            if abs(got["confidence"] - exp["confidence"]) > 2e-3:
+            if abs(got["confidence"] - exp["confidence"]) > tol_conf:
                 errs.append(f"{key}: pewność {got['confidence']:.4f} zamiast {exp['confidence']:.4f}")
-            dh = max(abs(g["hybrid"] - e["hybrid"]) for g, e in zip(got["top"], exp["top5"]))
-            if dh > 1e-3:
+            pairs = list(zip(got["top"], exp["top5"]))[: 1 if a.loose else 5]
+            dh = max(abs(g["hybrid"] - e["hybrid"]) for g, e in pairs)
+            if dh > tol_score:
                 errs.append(f"{key}: wynik hybrid różni się o {dh:.4f}")
         failed += bool(errs)
         print(f"{c['name']:8s} {'OK' if not errs else 'BŁĄD: ' + '; '.join(errs)}")
@@ -492,10 +522,14 @@ def main():
         s.add_argument("--db", default="data/db")
         s.add_argument("--per-condition", type=int, default=3, help="golden: ile zdjęć z każdego warunku")
         s.add_argument("--outside", default="data/photos_outside_db", help="golden: zdjęcia kart spoza bazy")
+        s.add_argument("--loose", action="store_true", help="check: tolerancje dla float16 / delegata GPU")
+        s.add_argument("--model", default="card_embedder.tflite",
+                       help="eval/check: plik modelu w --export (golden zawsze liczy wzorcowym float32)")
     t = sub.add_parser("threshold-data")
     t.add_argument("--export", default="export")
     t.add_argument("--index", default="data/index_stage1", help="tylko do grup reprintów (art_groups)")
     t.add_argument("--photos", nargs="+", default=["data/photos_labeled/val", "data/photos_v2/val", "data/photos_outside_db"])
+    t.add_argument("--nocard", default="data/zdjecia_bez_kart", help="zdjęcia bez żadnej karty (ramka na środku kadru)")
     t.add_argument("--out", default="threshold_data.csv")
     a = p.parse_args()
     {"eval": cmd_eval, "golden": cmd_golden, "check": cmd_check, "threshold-data": cmd_threshold_data}[a.cmd](a)

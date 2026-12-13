@@ -33,7 +33,7 @@
 Recognition runs **100% on-device** with automatic GPU acceleration and CPU fallback:
 
 1. **Crop & Preprocess** — The captured frame is cropped to the card viewfinder across multiple slight insets and `0° / 180°` orientations, then resized to `224 × 224` RGB (`[0.0, 1.0]`).
-2. **Neural Embedding (LiteRT)** — `card_embedder.tflite` produces an L2-normalized **960-dim** embedding vector.
+2. **Neural Embedding (LiteRT)** — `card_embedder_fp16.tflite` (FP16) produces an L2-normalized **960-dim** embedding vector.
 3. **Hybrid Matching** — Cosine similarity against precomputed float16 embeddings (`card_embeddings.f16`) is combined with 256-bit full-card and art-box perceptual hashes (`card_phash.bin`) using `score = emb_sim + 0.5 × phash_sim` to rank the top matches.
 
 ## Tech Stack

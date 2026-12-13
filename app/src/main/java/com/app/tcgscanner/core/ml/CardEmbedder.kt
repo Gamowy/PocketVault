@@ -59,7 +59,7 @@ class CardEmbedder(
     }
 
     companion object {
-        const val MODEL_ASSET_NAME = "card_embedder.tflite"
+        const val MODEL_ASSET_NAME = "card_embedder_fp16.tflite"
         const val EMB_SIZE = 224
         const val EMB_DIM = 960
         const val INPUT_SIZE = EMB_SIZE * EMB_SIZE * 3

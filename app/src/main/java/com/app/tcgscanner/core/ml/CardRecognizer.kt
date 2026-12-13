@@ -200,7 +200,7 @@ class CardRecognizer(
 
     companion object {
         const val PHASH_WEIGHT = 0.5f
-        const val CONF_HIGH = 1.06f
+        const val CONF_HIGH = 1.10f
         const val CONF_LOW = 0.92f
 
         /**
