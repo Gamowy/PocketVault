@@ -31,9 +31,6 @@
     <string name="scan_result_candidates">Top 5 Candidates</string>
     <string name="scan_result_candidates_uncertain">Top 5 Candidates (Select the matching card)</string>
     <string name="action_back_to_scanner">Back to Scanner</string>
-    <string name="scan_status_recognized">Card Recognized</string>
-    <string name="scan_status_uncertain">Uncertain Match — Check Top 5</string>
-    <string name="scan_status_not_recognized">Not Recognized</string>
     <string name="scan_result_scores">Confidence: %1$d%%</string>
     <string name="scan_result_diagnostics">Orientation: %1$d° • Inset: %2$d%% • %3$s (%4$d ms)</string>
     <string name="scan_result_diag_orientation" translatable="false">%1$d°</string>

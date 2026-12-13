@@ -29,9 +29,6 @@
     <string name="scan_result_candidates">Top 5 dopasowań</string>
     <string name="scan_result_candidates_uncertain">Top 5 dopasowań (wybierz pasującą kartę)</string>
     <string name="action_back_to_scanner">Wróć do skanera</string>
-    <string name="scan_status_recognized">Karta rozpoznana</string>
-    <string name="scan_status_uncertain">Niepewne dopasowanie — sprawdź Top 5</string>
-    <string name="scan_status_not_recognized">Nie rozpoznano</string>
     <string name="scan_result_scores">Pewność: %1$d%%</string>
     <string name="scan_result_diagnostics">Orientacja: %1$d° • Margines kadru: %2$d%% • %3$s (%4$d ms)</string>
     <string name="action_add_to_collection">Dodaj do kolekcji</string>

@@ -32,10 +32,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.ScreenRotationAlt
@@ -337,10 +335,6 @@ private fun ScanResultContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            StatusBanner(status = result.status)
-        }
-
         if (topMatch != null) {
             item {
                 TopMatchCard(
@@ -417,62 +411,6 @@ private fun ScanResultContent(
                 Text(stringResource(R.string.action_back_to_scanner))
             }
             Spacer(modifier = Modifier.height(8.dp))
-        }
-    }
-}
-
-@Composable
-private fun StatusBanner(status: RecognitionStatus) {
-    val (labelResId, tint, icon) = when (status) {
-        RecognitionStatus.RECOGNIZED -> Triple(
-            R.string.scan_status_recognized,
-            TcgTheme.colors.scanSuccess,
-            Icons.Filled.CheckCircle,
-        )
-        RecognitionStatus.UNCERTAIN -> Triple(
-            R.string.scan_status_uncertain,
-            TcgTheme.colors.scanWarning,
-            Icons.AutoMirrored.Filled.HelpOutline,
-        )
-        RecognitionStatus.NOT_RECOGNIZED -> Triple(
-            R.string.scan_status_not_recognized,
-            MaterialTheme.colorScheme.error,
-            Icons.Filled.WarningAmber,
-        )
-    }
-
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = tint.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.38f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Text(
-                text = stringResource(labelResId),
-                style = MaterialTheme.typography.titleSmall,
-                color = tint,
-                modifier = Modifier.weight(1f),
-            )
         }
     }
 }

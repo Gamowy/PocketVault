@@ -33,12 +33,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -736,12 +738,14 @@ private fun CardAttributesCard(
                 SpecRow(
                     label = stringResource(R.string.card_detail_number_label),
                     value = numberFormatted,
+                    icon = Icons.Outlined.Tag,
                 )
             }
 
             SpecRow(
                 label = stringResource(R.string.card_detail_id_label),
                 value = cardId,
+                icon = Icons.Outlined.Badge,
             )
 
             details?.description?.let { description ->
