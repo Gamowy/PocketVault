@@ -26,14 +26,22 @@ fun interface CardIndexLoader {
     fun load(): CardIndexData
 }
 
+fun interface CardCatalogLoader {
+    fun load(): List<CardMeta>
+}
+
 object CardRepository {
     private val json = Json { ignoreUnknownKeys = true }
+
+    fun loadCatalogFromAssets(context: Context): List<CardMeta> {
+        val metaJson = context.assets.open("cards_meta.json").bufferedReader().use { it.readText() }
+        return json.decodeFromString<List<CardMeta>>(metaJson)
+    }
 
     fun loadFromAssets(context: Context): CardIndexData {
         val assets = context.assets
 
-        val metaJson = assets.open("cards_meta.json").bufferedReader().use { it.readText() }
-        val cards = json.decodeFromString<List<CardMeta>>(metaJson)
+        val cards = loadCatalogFromAssets(context)
         val n = cards.size
 
         // Load card_embeddings.f16 (little-endian IEEE-754 float16, n * 960 * 2 bytes)

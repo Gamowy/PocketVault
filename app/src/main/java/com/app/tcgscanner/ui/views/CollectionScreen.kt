@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -49,6 +50,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -104,11 +106,14 @@ import com.app.tcgscanner.ui.components.TcgCardArtwork
 import com.app.tcgscanner.ui.components.rememberHoloBorderBrush
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
 import com.app.tcgscanner.ui.navigation.CollectionRoute
+import com.app.tcgscanner.ui.navigation.ManualAddCardRoute
 import com.app.tcgscanner.ui.theme.TcgScannerTheme
 import com.app.tcgscanner.ui.theme.TcgTheme
 import com.app.tcgscanner.viewmodels.CardDetailViewModel
 import com.app.tcgscanner.viewmodels.CardImageState
 import com.app.tcgscanner.viewmodels.CardScannerUiState
+import com.app.tcgscanner.viewmodels.ManualCardSearchViewModel
+import com.app.tcgscanner.viewmodels.ManualSearchResultItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,7 +142,8 @@ fun EntryProviderScope<NavKey>.collectionSection(
     onLoadCardDetails: (cardId: String) -> Unit,
     onLoadCardsDetails: (cardIds: List<String>) -> Unit,
     onBackfillCollectionImage: (cardId: String, lowResUrl: String, highResUrl: String) -> Unit,
-    onAddCardToCollection: (cardId: String) -> Unit,
+    onAddCardToCollection: (cardId: String, returnToScanner: Boolean) -> Unit,
+    onQuickAddManualCard: (ManualSearchResultItem) -> Unit,
     onUpdateCardCondition: (entryId: Long, condition: CardCondition) -> Unit,
     onRemoveCardFromCollection: (entryId: Long, displayName: String) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -147,6 +153,8 @@ fun EntryProviderScope<NavKey>.collectionSection(
     onSelectSetFilter: (String?) -> Unit,
     onClearAllFilters: () -> Unit,
     onScanCardClick: () -> Unit,
+    onManualAddClick: () -> Unit,
+    onOpenManualCardDetail: (cardId: String) -> Unit,
     onCardClick: (cardId: String, entryId: Long) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -167,7 +175,25 @@ fun EntryProviderScope<NavKey>.collectionSection(
             onSelectSetFilter = onSelectSetFilter,
             onClearAllFilters = onClearAllFilters,
             onScanCardClick = onScanCardClick,
+            onManualAddClick = onManualAddClick,
             onCardClick = onCardClick,
+        )
+    }
+
+    entry<ManualAddCardRoute> {
+        val searchViewModel: ManualCardSearchViewModel = koinViewModel()
+        ManualAddCardScreen(
+            searchStateFlow = searchViewModel.uiState,
+            scannerState = scannerState,
+            onQueryChange = searchViewModel::updateQuery,
+            onClearQuery = searchViewModel::clearQuery,
+            onSourceSelected = searchViewModel::selectSource,
+            onSetSelected = searchViewModel::selectSet,
+            onRetryOnlineSearch = searchViewModel::retryOnlineSearch,
+            onLoadCardDetails = onLoadCardDetails,
+            onCardClick = { item -> onOpenManualCardDetail(item.cardId) },
+            onQuickAddClick = onQuickAddManualCard,
+            onBack = onBack,
         )
     }
 
@@ -202,6 +228,7 @@ fun EntryProviderScope<NavKey>.collectionSection(
         val cardMeta = findCardMeta(cardId)
         val loadedDetails = (uiState.cardDetails[cardId] as? CardDetailsState.Loaded)?.details
         val displayName = loadedDetails?.name ?: collectionEntry?.name ?: cardMeta?.name ?: cardId
+        val canAddToCollection = route.fromScan || route.fromManualSearch
 
         CardDetailScreen(
             cardId = cardId,
@@ -210,9 +237,9 @@ fun EntryProviderScope<NavKey>.collectionSection(
             pricingState = uiState.cardPricing[cardId],
             detailsState = uiState.cardDetails[cardId],
             defaultPricingProvider = userPreferences.value.pricingProvider,
-            showAddToCollection = route.fromScan,
-            onAddToCollection = if (route.fromScan) {
-                { onAddCardToCollection(cardId) }
+            showAddToCollection = canAddToCollection,
+            onAddToCollection = if (canAddToCollection) {
+                { onAddCardToCollection(cardId, route.fromScan) }
             } else {
                 null
             },
@@ -251,6 +278,7 @@ fun CollectionScreen(
     onSelectSetFilter: (String?) -> Unit = {},
     onClearAllFilters: () -> Unit = {},
     onScanCardClick: () -> Unit = {},
+    onManualAddClick: () -> Unit = {},
 ) {
     val gridState = rememberLazyGridState()
     val cards by collectionCards.collectAsStateWithLifecycle()
@@ -452,128 +480,147 @@ fun CollectionScreen(
         modifier = modifier.fillMaxSize(),
         accentColor = TcgTheme.colors.cardBackBlue,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            PokedexScreenHeader(
-                title = stringResource(R.string.nav_collection),
-                subtitle = stringResource(R.string.collection_binder_subtitle),
-                trailing = {
-                    if (cards.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = providerAccent.copy(alpha = 0.2f),
-                            border = BorderStroke(1.dp, providerAccent.copy(alpha = 0.6f)),
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                PokedexScreenHeader(
+                    title = stringResource(R.string.nav_collection),
+                    subtitle = stringResource(R.string.collection_binder_subtitle),
+                    trailing = {
+                        if (cards.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = providerAccent.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, providerAccent.copy(alpha = 0.6f)),
                             ) {
-                                if (pricedCardCount == 0 && isLoadingAnyPrice) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        strokeWidth = 1.75.dp,
-                                        color = providerAccent,
-                                    )
-                                } else {
-                                    Text(
-                                        text = formatCardPrice(collectionTotalValue, collectionCurrency),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                    )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (pricedCardCount == 0 && isLoadingAnyPrice) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 1.75.dp,
+                                            color = providerAccent,
+                                        )
+                                    } else {
+                                        Text(
+                                            text = formatCardPrice(collectionTotalValue, collectionCurrency),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                        ),
-                    ) {
-                        val badgeLabel = when {
-                            filterState.hasActiveFilters && totalCount > 0 -> stringResource(
-                                R.string.collection_count_filtered_format,
-                                displayedCards.size,
-                                totalCount,
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                            ),
+                        ) {
+                            val badgeLabel = when {
+                                filterState.hasActiveFilters && totalCount > 0 -> stringResource(
+                                    R.string.collection_count_filtered_format,
+                                    displayedCards.size,
+                                    totalCount,
+                                )
+
+                                totalCount == 1 -> stringResource(R.string.collection_count_single)
+                                else -> stringResource(R.string.collection_count_format, totalCount)
+                            }
+                            Text(
+                                text = badgeLabel,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
                             )
-
-                            totalCount == 1 -> stringResource(R.string.collection_count_single)
-                            else -> stringResource(R.string.collection_count_format, totalCount)
                         }
-                        Text(
-                            text = badgeLabel,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
-                    }
-                },
-            )
-
-            if (cards.isEmpty()) {
-                EmptyCollectionState(
-                    onScanCardClick = onScanCardClick,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                CollectionControlsBar(
-                    filterState = filterState,
-                    availableSets = availableSets,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onSortOptionSelected = onSortOptionSelected,
-                    onToggleConditionFilter = onToggleConditionFilter,
-                    onClearConditionFilters = onClearConditionFilters,
-                    onSelectSetFilter = onSelectSetFilter,
-                    onClearAllFilters = onClearAllFilters,
+                    },
                 )
 
-                if (displayedCards.isEmpty()) {
-                    NoMatchingCardsState(
-                        onClearFilters = onClearAllFilters,
+                if (cards.isEmpty()) {
+                    EmptyCollectionState(
+                        onScanCardClick = onScanCardClick,
+                        onManualAddClick = onManualAddClick,
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        state = gridState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 6.dp,
-                            bottom = navBarBottomPadding + TCG_FLOATING_NAV_BAR_CLEARANCE + 8.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(displayedCards, key = { it.entry.id }) { item ->
-                            val entry = item.entry
-                            val imageState = if (entry.imageLowUrl != null && entry.imageHighUrl != null) {
-                                CardImageState.Loaded(
-                                    highResUrl = entry.imageHighUrl,
-                                    lowResUrl = entry.imageLowUrl,
-                                )
-                            } else {
-                                uiState.cardImages[entry.cardId] ?: CardImageState.Unavailable
-                            }
+                    CollectionControlsBar(
+                        filterState = filterState,
+                        availableSets = availableSets,
+                        onSearchQueryChange = onSearchQueryChange,
+                        onSortOptionSelected = onSortOptionSelected,
+                        onToggleConditionFilter = onToggleConditionFilter,
+                        onClearConditionFilters = onClearConditionFilters,
+                        onSelectSetFilter = onSelectSetFilter,
+                        onClearAllFilters = onClearAllFilters,
+                    )
 
-                            BinderCardTile(
-                                item = item,
-                                imageState = imageState,
-                                livePricingState = uiState.cardPricing[entry.cardId],
-                                pricingProvider = pricingProvider,
-                                onClick = { onCardClick(entry.cardId, entry.id) },
-                            )
+                    if (displayedCards.isEmpty()) {
+                        NoMatchingCardsState(
+                            onClearFilters = onClearAllFilters,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            state = gridState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 6.dp,
+                                bottom = navBarBottomPadding + TCG_FLOATING_NAV_BAR_CLEARANCE + 80.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(displayedCards, key = { it.entry.id }) { item ->
+                                val entry = item.entry
+                                val imageState = if (entry.imageLowUrl != null && entry.imageHighUrl != null) {
+                                    CardImageState.Loaded(
+                                        highResUrl = entry.imageHighUrl,
+                                        lowResUrl = entry.imageLowUrl,
+                                    )
+                                } else {
+                                    uiState.cardImages[entry.cardId] ?: CardImageState.Unavailable
+                                }
+
+                                BinderCardTile(
+                                    item = item,
+                                    imageState = imageState,
+                                    livePricingState = uiState.cardPricing[entry.cardId],
+                                    pricingProvider = pricingProvider,
+                                    onClick = { onCardClick(entry.cardId, entry.id) },
+                                )
+                            }
                         }
                     }
                 }
+            }
+
+            FloatingActionButton(
+                onClick = dropUnlessResumed(block = onManualAddClick),
+                containerColor = TcgTheme.colors.pokeballRed,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = TCG_FLOATING_NAV_BAR_CLEARANCE + 12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.manual_add_fab_cd),
+                )
             }
         }
     }
@@ -1113,6 +1160,7 @@ private fun NoMatchingCardsState(
 @Composable
 private fun EmptyCollectionState(
     onScanCardClick: () -> Unit,
+    onManualAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -1168,6 +1216,22 @@ private fun EmptyCollectionState(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.collection_empty_action),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = dropUnlessResumed(block = onManualAddClick),
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.manual_add_action),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

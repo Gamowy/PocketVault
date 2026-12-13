@@ -23,9 +23,13 @@ data class ScanResultRoute(
 data object CollectionRoute : NavKey
 
 @Serializable
+data object ManualAddCardRoute : NavKey
+
+@Serializable
 data class CardDetailRoute(
     val cardId: String,
     val fromScan: Boolean = false,
+    val fromManualSearch: Boolean = false,
     val collectionEntryId: Long? = null,
 ) : NavKey
 

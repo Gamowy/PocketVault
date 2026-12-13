@@ -114,6 +114,7 @@ fun EntryProviderScope<NavKey>.scannerSection(
     onLoadCardsDetails: (cardIds: List<String>) -> Unit,
     onAddToCollection: (cardId: String) -> Unit,
     onOpenCardDetail: (cardId: String) -> Unit,
+    onManualAddClick: () -> Unit,
     onBack: () -> Unit,
 ) {
     entry<ScannerRoute> {
@@ -131,6 +132,7 @@ fun EntryProviderScope<NavKey>.scannerSection(
             onLoadCardsDetails = onLoadCardsDetails,
             onAddToCollection = onAddToCollection,
             onViewCardDetail = onOpenCardDetail,
+            onManualAddClick = onManualAddClick,
             onBack = onBack,
         )
     }

@@ -185,6 +185,36 @@
     <string name="about_feature_collection">Collection Stored on Your Device</string>
     <string name="about_feature_offline">Fast Card Scan</string>
 
+    <!-- Manual card add / search -->
+    <string name="manual_add_fab_cd">Add card manually</string>
+    <string name="manual_add_action">Add Manually</string>
+    <string name="manual_add_title">Add Card Manually</string>
+    <string name="manual_add_subtitle_offline">%1$d offline cards • TCGdex search</string>
+    <string name="manual_add_subtitle">Search catalog or TCGdex online</string>
+    <string name="manual_add_search_placeholder_local">Search name, set, #number, or ID…</string>
+    <string name="manual_add_search_placeholder_online">Search all TCGdex cards (name, #number, ID)…</string>
+    <string name="manual_add_source_offline">Offline Catalog</string>
+    <string name="manual_add_source_online">TCGdex Online</string>
+    <string name="manual_add_prompt_local_title">Find a card to add</string>
+    <string name="manual_add_prompt_local_subtitle">Search %1$d indexed cards by name, set, or #number, pick a set above, or switch to TCGdex Online for all sets.</string>
+    <string name="manual_add_prompt_online_title">Search all Pokémon TCG sets</string>
+    <string name="manual_add_prompt_online_subtitle">Type at least 2 characters, a #number, or a card ID to search the full TCGdex database online.</string>
+    <string name="manual_add_loading_catalog">Loading offline card catalog…</string>
+    <string name="manual_add_searching_online">Searching TCGdex…</string>
+    <string name="manual_add_no_local_matches_title">No matches in offline catalog</string>
+    <string name="manual_add_no_local_matches_subtitle">This card may be from a set outside the offline index. Try searching TCGdex Online.</string>
+    <string name="manual_add_no_online_matches_title">No cards found on TCGdex</string>
+    <string name="manual_add_no_online_matches_subtitle">Try a shorter card name, a #number, or an exact card ID like swsh3-136.</string>
+    <string name="manual_add_online_error_title">Could not reach TCGdex</string>
+    <string name="manual_add_online_error_subtitle">Check your internet connection and try again, or search the offline catalog.</string>
+    <string name="manual_add_search_online_cta">Search \"%1$s\" on TCGdex Online</string>
+    <string name="manual_add_switch_offline_cta">Switch to Offline Catalog</string>
+    <string name="manual_add_results_count_format">Showing %1$d of %2$d matches</string>
+    <string name="manual_add_results_showing_format">%1$d matches</string>
+    <string name="manual_add_refine_hint">Refine your search to narrow down more results.</string>
+    <string name="manual_add_quick_add_cd">Add %1$s to collection</string>
+    <string name="manual_add_online_badge">Online</string>
+
     <!-- Recognition & model errors -->
     <string name="error_load_card_database">Failed to load card database</string>
     <string name="error_load_card_embedder">Failed to load card embedder</string>

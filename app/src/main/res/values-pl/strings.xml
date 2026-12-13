@@ -171,6 +171,36 @@
     <string name="about_feature_collection">Kolekcja przechowywana na urządzeniu</string>
     <string name="about_feature_offline">Szybki skan kart</string>
 
+    <!-- Manual card add / search -->
+    <string name="manual_add_fab_cd">Dodaj kartę ręcznie</string>
+    <string name="manual_add_action">Dodaj ręcznie</string>
+    <string name="manual_add_title">Dodaj kartę ręcznie</string>
+    <string name="manual_add_subtitle_offline">%1$d kart offline • wyszukiwanie TCGdex</string>
+    <string name="manual_add_subtitle">Szukaj w katalogu lub online w TCGdex</string>
+    <string name="manual_add_search_placeholder_local">Szukaj nazwy, zestawu, #numeru lub ID…</string>
+    <string name="manual_add_search_placeholder_online">Szukaj w całym TCGdex (nazwa, #numer, ID)…</string>
+    <string name="manual_add_source_offline">Katalog offline</string>
+    <string name="manual_add_source_online">TCGdex online</string>
+    <string name="manual_add_prompt_local_title">Znajdź kartę do dodania</string>
+    <string name="manual_add_prompt_local_subtitle">Wyszukaj wśród %1$d zindeksowanych kart po nazwie, zestawie lub numerze, wybierz zestaw powyżej albo przełącz na TCGdex online.</string>
+    <string name="manual_add_prompt_online_title">Szukaj we wszystkich zestawach Pokémon TCG</string>
+    <string name="manual_add_prompt_online_subtitle">Wpisz co najmniej 2 znaki, #numer lub ID karty, aby przeszukać pełną bazę TCGdex online.</string>
+    <string name="manual_add_loading_catalog">Ładowanie katalogu kart offline…</string>
+    <string name="manual_add_searching_online">Wyszukiwanie w TCGdex…</string>
+    <string name="manual_add_no_local_matches_title">Brak wyników w katalogu offline</string>
+    <string name="manual_add_no_local_matches_subtitle">Ta karta może pochodzić z zestawu spoza indeksu offline. Spróbuj wyszukać w TCGdex online.</string>
+    <string name="manual_add_no_online_matches_title">Nie znaleziono kart w TCGdex</string>
+    <string name="manual_add_no_online_matches_subtitle">Spróbuj krótszej nazwy karty, #numeru albo dokładnego ID np. swsh3-136.</string>
+    <string name="manual_add_online_error_title">Nie udało się połączyć z TCGdex</string>
+    <string name="manual_add_online_error_subtitle">Sprawdź połączenie z internetem i spróbuj ponownie lub skorzystaj z katalogu offline.</string>
+    <string name="manual_add_search_online_cta">Szukaj „%1$s” w TCGdex online</string>
+    <string name="manual_add_switch_offline_cta">Przełącz na katalog offline</string>
+    <string name="manual_add_results_count_format">Wyświetlono %1$d z %2$d wyników</string>
+    <string name="manual_add_results_showing_format">%1$d wyników</string>
+    <string name="manual_add_refine_hint">Zawęź wyszukiwanie, aby zobaczyć pozostałe wyniki.</string>
+    <string name="manual_add_quick_add_cd">Dodaj %1$s do kolekcji</string>
+    <string name="manual_add_online_badge">Online</string>
+
     <!-- Recognition & model errors -->
     <string name="error_load_card_database">Nie udało się załadować bazy kart</string>
     <string name="error_load_card_embedder">Nie udało się załadować modelu rozpoznawania kart</string>

@@ -48,4 +48,23 @@ class Navigator(val state: NavigationState) {
             }
         }
     }
+
+    fun returnToCollection() {
+        val previousTopLevel = state.topLevelRoute
+        if (previousTopLevel != CollectionRoute) {
+            val previousStack = state.backStacks[previousTopLevel]
+            if (previousStack != null) {
+                while (previousStack.size > 1) {
+                    previousStack.removeLastOrNull()
+                }
+            }
+        }
+        state.topLevelRoute = CollectionRoute
+        val collectionStack = state.backStacks[CollectionRoute]
+        if (collectionStack != null) {
+            while (collectionStack.size > 1) {
+                collectionStack.removeLastOrNull()
+            }
+        }
+    }
 }

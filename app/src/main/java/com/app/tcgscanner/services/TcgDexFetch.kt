@@ -16,6 +16,7 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -30,6 +31,14 @@ import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+
+@Serializable
+data class TcgDexCardBriefDto(
+    val id: String,
+    val localId: String,
+    val name: String,
+    val image: String? = null,
+)
 
 @Serializable
 data class TcgDexCardDto(
@@ -125,6 +134,7 @@ class TcgDexFetch(
     )
 
     private val memoryCache = ConcurrentHashMap<String, MemoryCacheEntry>()
+    private val searchMemoryCache = ConcurrentHashMap<String, List<TcgDexCardBriefDto>>()
     private val inFlightRequests = ConcurrentHashMap<String, CompletableDeferred<TcgDexCardDto?>>()
     private val cacheGeneration = AtomicLong(0L)
 
@@ -133,6 +143,7 @@ class TcgDexFetch(
     suspend fun clearCache() {
         cacheGeneration.incrementAndGet()
         memoryCache.clear()
+        searchMemoryCache.clear()
         withContext(Dispatchers.IO) {
             runCatching { cachedCardDao?.clearAll() }
                 .onFailure { error ->
@@ -247,15 +258,79 @@ class TcgDexFetch(
         return staleFallback
     }
 
+    suspend fun searchCardsAsync(
+        query: String,
+        limit: Int = DEFAULT_SEARCH_LIMIT,
+    ): Result<List<TcgDexCardBriefDto>> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return Result.success(emptyList())
+
+        val cacheKey = "${trimmed.lowercase()}|$limit"
+        searchMemoryCache[cacheKey]?.let { cached ->
+            return Result.success(cached)
+        }
+
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val results = when {
+                    trimmed.startsWith("#") -> {
+                        val number = trimmed.removePrefix("#").trim()
+                        if (number.isEmpty()) emptyList() else executeCardSearch("localId", number, limit)
+                    }
+
+                    trimmed.all { it.isDigit() } -> {
+                        executeCardSearch("localId", trimmed, limit)
+                    }
+
+                    LOOKS_LIKE_CARD_ID_REGEX.matches(trimmed) -> {
+                        executeCardSearch("id", trimmed.lowercase(), limit)
+                            .ifEmpty { executeCardSearch("name", trimmed, limit) }
+                    }
+
+                    else -> {
+                        executeCardSearch("name", trimmed, limit)
+                    }
+                }
+                if (searchMemoryCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+                    searchMemoryCache.clear()
+                }
+                searchMemoryCache[cacheKey] = results
+                results
+            }.onFailure { error ->
+                Log.w(TAG, "Failed to search TCGdex cards for query='$trimmed'", error)
+            }
+        }
+    }
+
+    private suspend fun executeCardSearch(
+        paramName: String,
+        paramValue: String,
+        limit: Int,
+    ): List<TcgDexCardBriefDto> {
+        val response = client.get("$BASE_URL/$language/cards") {
+            parameter(paramName, paramValue)
+            parameter("pagination:page", 1)
+            parameter("pagination:itemsPerPage", limit)
+        }
+        if (!response.status.isSuccess()) {
+            if (response.status.value == 404) return emptyList()
+            error("TCGdex HTTP ${response.status.value}")
+        }
+        return response.body<List<TcgDexCardBriefDto>>()
+    }
+
     fun close() {
         client.close()
     }
 
     companion object {
         const val CACHE_TTL_MS: Long = 24L * 60L * 60L * 1000L
+        const val DEFAULT_SEARCH_LIMIT: Int = 40
         private const val MAX_CACHED_CARDS = 500
+        private const val MAX_SEARCH_CACHE_ENTRIES = 60
         private const val TAG = "TcgDexFetch"
         private const val BASE_URL = "https://api.tcgdex.net/v2"
+        private val LOOKS_LIKE_CARD_ID_REGEX = Regex("^[A-Za-z0-9.]+-[0-9A-Za-z]*\\d[0-9A-Za-z]*$")
 
         fun createDefaultJsonCodec(): Json = Json {
             ignoreUnknownKeys = true
@@ -300,6 +375,14 @@ private fun TcgDexCardDto.toCachedEntity(
         payloadJson = json.encodeToString(this),
         fetchedAtMs = fetchedAtMs,
     )
+}
+
+fun TcgDexCardBriefDto.resolveImageUrl(
+    highQuality: Boolean = false,
+    extension: String = "webp",
+): String? = image?.takeIf { it.isNotBlank() }?.let { baseUrl ->
+    val quality = if (highQuality) "high" else "low"
+    "$baseUrl/$quality.$extension"
 }
 
 fun TcgDexCardDto.resolveImageUrl(

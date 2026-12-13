@@ -37,6 +37,7 @@ import com.app.tcgscanner.ui.components.TCG_FLOATING_NAV_BAR_CLEARANCE
 import com.app.tcgscanner.ui.components.TcgFloatingNavBar
 import com.app.tcgscanner.ui.navigation.AboutRoute
 import com.app.tcgscanner.ui.navigation.CardDetailRoute
+import com.app.tcgscanner.ui.navigation.ManualAddCardRoute
 import com.app.tcgscanner.ui.navigation.Navigator
 import com.app.tcgscanner.ui.navigation.ScanResultRoute
 import com.app.tcgscanner.ui.navigation.ScannerRoute
@@ -48,6 +49,7 @@ import com.app.tcgscanner.ui.views.scannerSection
 import com.app.tcgscanner.ui.views.settingsSection
 import com.app.tcgscanner.viewmodels.CardScannerViewModel
 import com.app.tcgscanner.viewmodels.CollectionViewModel
+import com.app.tcgscanner.viewmodels.ManualSearchResultItem
 import com.google.ai.edge.litert.Accelerator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -99,7 +101,7 @@ fun TcgScannerApp(
             }
         }
 
-        fun handleAddScannedCard(cardId: String) {
+        fun handleAddCard(cardId: String, returnToScanner: Boolean) {
             val currentScannerUiState = scannerViewModel.uiState.value
             val displayName = collectionViewModel.addCardToCollection(
                 cardId = cardId,
@@ -107,7 +109,23 @@ fun TcgScannerApp(
                 imageState = currentScannerUiState.cardImages[cardId],
                 detailsState = currentScannerUiState.cardDetails[cardId],
             )
-            navigator.returnToScanner()
+            if (returnToScanner) {
+                navigator.returnToScanner()
+            } else {
+                navigator.returnToCollection()
+            }
+            showRootSnackbar(resources.getString(R.string.collection_added_snackbar, displayName))
+        }
+
+        fun handleQuickAddManualCard(item: ManualSearchResultItem) {
+            val currentScannerUiState = scannerViewModel.uiState.value
+            val displayName = collectionViewModel.addCardToCollection(
+                cardId = item.cardId,
+                cardMeta = scannerViewModel.findCardMeta(item.cardId) ?: item.toCardMeta(),
+                imageState = currentScannerUiState.cardImages[item.cardId] ?: item.toDirectImageState(),
+                detailsState = currentScannerUiState.cardDetails[item.cardId],
+            )
+            navigator.returnToCollection()
             showRootSnackbar(resources.getString(R.string.collection_added_snackbar, displayName))
         }
 
@@ -126,10 +144,13 @@ fun TcgScannerApp(
                     scannerViewModel.loadCardsDetails(cardIds)
                 },
                 onAddToCollection = { cardId ->
-                    handleAddScannedCard(cardId)
+                    handleAddCard(cardId = cardId, returnToScanner = true)
                 },
                 onOpenCardDetail = { cardId ->
                     navigator.navigate(CardDetailRoute(cardId = cardId, fromScan = true))
+                },
+                onManualAddClick = {
+                    navigator.navigate(ManualAddCardRoute)
                 },
                 onBack = { navigator.goBack() },
             )
@@ -147,8 +168,11 @@ fun TcgScannerApp(
                 onBackfillCollectionImage = { cardId, lowResUrl, highResUrl ->
                     collectionViewModel.backfillImageUrls(cardId, lowResUrl, highResUrl)
                 },
-                onAddCardToCollection = { cardId ->
-                    handleAddScannedCard(cardId)
+                onAddCardToCollection = { cardId, returnToScanner ->
+                    handleAddCard(cardId = cardId, returnToScanner = returnToScanner)
+                },
+                onQuickAddManualCard = { item ->
+                    handleQuickAddManualCard(item)
                 },
                 onUpdateCardCondition = { entryId, condition ->
                     collectionViewModel.updateCardCondition(entryId, condition)
@@ -178,6 +202,17 @@ fun TcgScannerApp(
                 },
                 onScanCardClick = {
                     navigator.navigate(ScannerRoute)
+                },
+                onManualAddClick = {
+                    navigator.navigate(ManualAddCardRoute)
+                },
+                onOpenManualCardDetail = { cardId ->
+                    navigator.navigate(
+                        CardDetailRoute(
+                            cardId = cardId,
+                            fromManualSearch = true,
+                        ),
+                    )
                 },
                 onCardClick = { cardId, entryId ->
                     navigator.navigate(

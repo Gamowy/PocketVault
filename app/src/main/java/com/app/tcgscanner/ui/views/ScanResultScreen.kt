@@ -99,6 +99,7 @@ fun ScanResultScreen(
     onLoadCardsDetails: (cardIds: List<String>) -> Unit,
     onAddToCollection: (cardId: String) -> Unit,
     onViewCardDetail: (cardId: String) -> Unit,
+    onManualAddClick: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,6 +134,37 @@ fun ScanResultScreen(
             PokedexScreenHeader(
                 title = stringResource(R.string.scan_result_title),
                 onBack = dropUnlessResumed(block = onBack),
+                trailing = {
+                    Surface(
+                        onClick = dropUnlessResumed(block = onManualAddClick),
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = stringResource(R.string.manual_add_fab_cd),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.manual_add_action),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                },
             )
 
             when {
