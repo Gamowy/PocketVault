@@ -1,133 +1,90 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="PocketVault Logo" width="112" height="112" />
+
 # PocketVault
 
-An Android application for real-time, on-device **Pokémon Trading Card Game (TCG)** card recognition, live market pricing lookup, and local collection tracking.
+**On-device Pokémon TCG card scanner, live market price lookup, and local collection vault for Android.**
 
-> *Projekt na aplikacje uczenia maszynowego w systemach interakcji człowiek-maszyna (ProjektAppML)*
+[![Unit Tests](https://img.shields.io/github/actions/workflow/status/Gamowy/ProjektAppML/unit-tests.yml?branch=main&label=Unit%20Tests&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/Gamowy/ProjektAppML/actions/workflows/unit-tests.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white&style=flat-square)
+![Android](https://img.shields.io/badge/Android-API%2024%2B-3DDC84?logo=android&logoColor=white&style=flat-square)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white&style=flat-square)
+![LiteRT](https://img.shields.io/badge/LiteRT-On--Device%20ML-FF6F00?logo=tensorflow&logoColor=white&style=flat-square)
+
+</div>
 
 ---
+
+## About
+
+**PocketVault** lets you point your phone's camera at a Pokémon TCG card to identify it offline in milliseconds, inspect live market prices, and build a personal card collection — no account or cloud vision API required.
+
+> *Educational Android ML project (ProjektAppML).*
 
 ## Features
 
-- **On-Device Card Scanner (LiteRT + CameraX)**
-  - Custom `2.5 : 3.5` Pokédex-styled camera viewfinder with tap-to-focus, flashlight toggle, and front/back camera switching.
-  - Runs neural embedding inference completely on-device via **LiteRT** (automatic GPU delegate with CPU fallback).
-  - Recognizes **5,242 Pokémon TCG cards** across **29 sets** (`base1`, `base2`, `swsh3`, `sv01`–`sv10.5`, `svp`, `me01`–`me06`, `30th`) using hybrid embedding + perceptual hash matching with `0° / 180°` orientation invariance.
-  - Displays recognition confidence, top-5 candidate fallback selection, and inference diagnostics.
-- **Card Details & Live Market Pricing (TCGdex)**
-  - Fetches full card metadata, set logos/symbols, high-resolution artwork, and live pricing from the **TCGdex API**.
-  - Supports both **Cardmarket (EUR)** and **TCGplayer (USD)** pricing breakdowns across card variants (Normal, Holo, Reverse Holo, 1st Edition, Unlimited).
-  - Two-tier caching (in-memory + Room SQLite with 24-hour TTL and automatic cache pruning that protects collected cards).
-- **Local Collection Vault**
-  - Save scanned cards to an on-device **Room** database where each scan is tracked as an independent entry with timestamp and 6-tier condition grading (`MT`, `NM`, `LP`, `MP`, `HP`, `DMG`).
-  - Live per-card price chips and a top-bar **total collection value** chip driven by your preferred pricing provider.
-  - Full search (name, set, card number, ID), **7 sort options** (date added, name, price, condition), multi-select condition filter, and set filter.
-- **Customization & Localization**
-  - **Light**, **Dark**, and **System** Material 3 themes with edge-to-edge rendering and custom adaptive/monochrome launcher icons.
-  - Full **English** and **Polish** localization with in-app language switching.
-  - Configurable default pricing provider (**Cardmarket** / **TCGplayer**), manual cache refresh, and collection wipe controls.
+- **On-Device Card Scanner** — Pokédex-styled CameraX viewfinder with tap-to-focus, flashlight, camera flip, scanner tips dialog, and top-5 candidate selection across **5,242 cards (29 sets)**.
+- **Manual Card Search** — Search the bundled catalog or TCGdex online to preview card details or quick-add cards directly to your collection without scanning.
+- **Live Market Pricing** — Pulls card metadata, high-res artwork, and variant pricing from **TCGdex** for both **Cardmarket (EUR)** and **TCGplayer (USD)**, backed by a 24-hour local Room cache.
+- **Collection Vault** — Tracks each copy with 6 condition grades (`MT`–`DMG`), live total collection value, search, condition/set filtering, and 7 sort modes.
+- **Personalization** — Light/Dark/System Material 3 themes, **English & Polish** localization, and configurable default pricing provider.
 
----
+## How Card Recognition Works
 
-## On-Device Recognition Pipeline
+Recognition runs **100% on-device** with automatic GPU acceleration and CPU fallback:
 
-| Component | Details |
-| :--- | :--- |
-| **Model** | `app/src/main/assets/card_embedder.tflite` (`best.pt:ce231e73d25f`) |
-| **Input Tensor** | `1 × 224 × 224 × 3`, `float32`, RGB in `[0.0, 1.0]` (`NHWC`) |
-| **Output Tensor** | `1 × 960`, L2-normalized `float32` embedding |
-| **Reference Index** | 5,242 cards (`cards_meta.json`, IEEE-754 float16 `card_embeddings.f16`, 256-bit full & art-box `card_phash.bin`) |
-| **Hybrid Scoring** | `hybrid = emb_sim + 0.5 * phash_sim` across multi-inset crops and `0° / 180°` rotations |
-
----
+1. **Crop & Preprocess** — The captured frame is cropped to the card viewfinder across multiple slight insets and `0° / 180°` orientations, then resized to `224 × 224` RGB (`[0.0, 1.0]`).
+2. **Neural Embedding (LiteRT)** — `card_embedder.tflite` produces an L2-normalized **960-dim** embedding vector.
+3. **Hybrid Matching** — Cosine similarity against precomputed float16 embeddings (`card_embeddings.f16`) is combined with 256-bit full-card and art-box perceptual hashes (`card_phash.bin`) using `score = emb_sim + 0.5 × phash_sim` to rank the top matches.
 
 ## Tech Stack
 
-| Layer | Libraries / Tools |
+| Layer | Technologies |
 | :--- | :--- |
-| **Language & Build** | Kotlin `2.4.10`, Android Gradle Plugin `9.5.3`, KSP `2.3.15`, Gradle Version Catalog |
-| **UI & Navigation** | Jetpack Compose (BOM `2026.02.01`), Material 3, Navigation 3 (`1.2.2`), Coil 3 (`3.3.0`) |
-| **Dependency Injection** | Koin (`4.2.2`, `koin-bom`, `koin-android`, `koin-androidx-compose`) |
-| **Camera & ML** | CameraX (`1.7.0` with `camera-compose`), LiteRT (`2.3.0`, CPU + GPU) |
-| **Persistence** | Room (`2.8.5`, DB v2 with `MIGRATION_1_2`), Jetpack DataStore Preferences (`1.3.0`) |
-| **Networking** | Ktor Client (`3.6.2` OkHttp + Content Negotiation), Kotlinx Serialization (`1.9.0`), TCGdex API |
-| **SDK Targets** | `minSdk = 24` (Android 7.0), `compileSdk = 37`, `targetSdk = 37`, Java 11 bytecode |
-
----
-
-## Project Structure
-
-```text
-app/src/main/
-├── assets/
-│   ├── card_embedder.tflite     # LiteRT embedding model
-│   ├── card_embeddings.f16      # Precomputed float16 card embeddings (5,242 × 960)
-│   ├── card_phash.bin           # Precomputed 256-bit full-card & art-box pHashes
-│   ├── cards_meta.json          # Card metadata index
-│   └── model_info.json          # Model & index specification
-├── java/com/app/tcgscanner/
-│   ├── MainActivity.kt          # Edge-to-edge host activity & theme/locale wiring
-│   ├── TcgScannerApplication.kt # Application class initializing Koin DI
-│   ├── core/
-│   │   ├── db/                  # Room database, entities, DAOs & MIGRATION_1_2
-│   │   ├── di/                  # Koin dependency injection modules
-│   │   └── ml/                  # CardEmbedder, CardRecognizer, CardImageProcessor & reference script
-│   ├── models/                  # Domain models (recognition, pricing, condition, filters, prefs)
-│   ├── repositories/            # CardRepository, CollectionRepository, UserPreferencesRepository
-│   ├── services/                # TcgDexFetch (TCGdex REST client & 24h cache)
-│   ├── ui/
-│   │   ├── TcgScannerApp.kt     # Root scaffold, floating nav bar & Nav3 entry graph
-│   │   ├── components/          # Viewfinder, pricing cards, Pokédex chrome, AppLogo & custom icons
-│   │   ├── navigation/          # NavigationState, Navigator, serializable NavKey routes
-│   │   ├── theme/               # Pokémon TCG Material 3 color, shape & typography tokens
-│   │   └── views/               # ScannerScreen, ScanResultScreen, CollectionScreen, CardDetailScreen, SettingsScreen & AboutScreen
-│   ├── utils/                   # CameraCaptureUtils
-│   └── viewmodels/              # CardScannerViewModel, CollectionViewModel, UserPreferencesViewModel, CardDetailViewModel
-└── res/                         # Adaptive/monochrome launcher icons, EN & PL string resources
-docs/
-└── testing.md                   # Testing strategy (Koin, unit tests, Room & E2E tests)
-```
-
----
+| **Language & Build** | Kotlin `2.4.10`, Android Gradle Plugin `9.5.3`, KSP, Gradle `9.6.0` |
+| **UI & Navigation** | Jetpack Compose (Material 3), Navigation 3, Coil 3 |
+| **ML & Camera** | LiteRT (GPU + CPU), CameraX (`camera-compose`) |
+| **Data & Networking** | Room SQLite, DataStore Preferences, Ktor Client, Kotlinx Serialization, TCGdex API |
+| **DI & Testing** | Koin, JUnit 4, Robolectric, Compose UI Test, Ktor MockEngine, JaCoCo |
 
 ## Getting Started
 
 ### Prerequisites
 - **Android Studio** supporting AGP `9.5.3` and Android SDK `37`
-- **JDK 17+** (Gradle toolchain configured via Foojay resolver)
-- An Android device or emulator running **Android 7.0 (API 24) or higher** (physical device with a rear camera recommended for live scanning)
+- **JDK 25** (auto-provisioned by Gradle via Foojay toolchain if not installed locally)
+- An Android device or emulator running **Android 7.0 (API 24)+** *(a physical device with a camera is recommended for scanning)*
 
-### Build & Run
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd ProjektAppML
-   ```
-2. Open the project in **Android Studio**, let Gradle sync, and run the `app` configuration — or build from the command line:
-   ```bash
-   # Linux / macOS
-   ./gradlew :app:assembleDebug
+### Run the App
+```bash
+git clone https://github.com/Gamowy/ProjektAppML.git
+cd ProjektAppML
 
-   # Windows
-   .\gradlew.bat :app:assembleDebug
-   ```
-3. Install the debug APK onto a connected device:
-   ```bash
-   ./gradlew :app:installDebug
-   ```
+# Build debug APK (use .\gradlew.bat on Windows)
+./gradlew :app:assembleDebug
 
-### Permissions
-- `android.permission.CAMERA` — required for live card scanning.
-- `android.permission.INTERNET` — required to fetch card details, artwork, and live Cardmarket/TCGplayer prices from TCGdex (previously cached and collected cards remain viewable offline).
-
----
+# Install onto a connected device
+./gradlew :app:installDebug
+```
+Or simply open the folder in **Android Studio**, wait for Gradle sync, and press **Run**.
 
 ## Testing
 
-Koin dependency injection (`core/di/AppModules.kt`) and injectable service/repository boundaries are already in place. The planned test suites (local JVM unit tests, in-memory Room database tests, and 1–2 focused E2E smoke tests) are documented in [docs/testing.md](docs/testing.md).
+All automated tests (pure JVM unit tests, in-memory Room database tests, ML pipeline tests, Koin DI verification, and Robolectric Compose UI tests) run **locally without an emulator or device**:
+
+```bash
+# Run the full local test suite
+./gradlew :app:testDebugUnitTest
+
+# Run tests and generate the JaCoCo coverage report
+./gradlew :app:createDebugUnitTestCoverageReport
+```
+
+Tests also run automatically on every pull request via GitHub Actions ([`.github/workflows/unit-tests.yml`](.github/workflows/unit-tests.yml)).  
+For test architecture, fakes, coverage reports, and authoring conventions, see the **[Testing Guide](docs/testing.md)**.
 
 ---
 
-## Acknowledgments
-
-- Card metadata, artwork, and market pricing powered by [TCGdex](https://tcgdex.dev/).
-- Pokémon and Pokémon TCG are trademarks of Nintendo, Creatures Inc., and GAME FREAK Inc. This project is an unofficial educational application.
+<div align="center">
+<sub>Card data & pricing powered by <a href="https://tcgdex.dev/">TCGdex</a>. Pokémon and Pokémon TCG are trademarks of Nintendo, Creatures Inc., and GAME FREAK Inc.</sub>
+</div>
