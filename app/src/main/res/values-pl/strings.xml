@@ -8,8 +8,19 @@
     <string name="action_retry">Spróbuj ponownie</string>
 
     <!-- Scanner screen -->
-    <string name="scanner_align_hint">Umieść kartę w ramce • Dotknij, aby ustawić ostrość</string>
     <string name="scanner_live_badge">SKANUJ KARTE</string>
+    <string name="scanner_info_cd">Informacje o skanerze</string>
+    <string name="scanner_info_title">Jak działa skaner</string>
+    <string name="scanner_info_usage_heading">Korzystanie ze skanera</string>
+    <string name="scanner_info_usage_tip_frame">Umieść jedną kartę dokładnie w ramce — działa w orientacji pionowej i odwróconej.</string>
+    <string name="scanner_info_usage_tip_focus">Dotknij podglądu, aby ustawić ostrość, a w słabym świetle włącz latarkę.</string>
+    <string name="scanner_info_usage_tip_glare">Lekko przechyl kartę, aby ograniczyć odblaski na folii lub koszulce, i utrzymaj telefon nieruchomo.</string>
+    <string name="scanner_info_usage_tip_manual">Nie ma karty w wynikach? Użyj przycisku Dodaj ręcznie na ekranie wyniku lub w zakładce Kolekcja.</string>
+    <string name="scanner_info_model_heading">Model rozpoznawania kart</string>
+    <string name="scanner_info_model_litert">Działa w 100% lokalnie na urządzeniu dzięki modelowi LiteRT (GPU z automatycznym przełączeniem na CPU) — zdjęcia nie opuszczają telefonu.</string>
+    <string name="scanner_info_model_hybrid">Łączy 960-wymiarowe embeddingi wizualne z 256-bitowym hashem percepcyjnym (cała karta i grafika) dla wielu kadrów oraz obrotu 0°/180°.</string>
+    <string name="scanner_info_model_index">Porównuje z 5242 zindeksowanymi kartami z 28 zestawów i zwraca 5 najlepszych dopasowań z poziomem pewności.</string>
+    <string name="action_got_it">Rozumiem</string>
     <string name="scanner_capture_failed">Nie udało się zrobić zdjęcia karty</string>
     <string name="scanner_enable_flashlight">Włącz latarkę</string>
     <string name="scanner_disable_flashlight">Wyłącz latarkę</string>

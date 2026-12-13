@@ -37,16 +37,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CropFree
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -57,6 +64,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -177,6 +185,7 @@ fun ScannerScreen(
     var lensFacing by rememberSaveable { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
     var hardwareState by remember { mutableStateOf(CameraHardwareState()) }
     var isCapturing by remember { mutableStateOf(false) }
+    var showInfoDialog by rememberSaveable { mutableStateOf(false) }
 
     val imageCapture = remember {
         ImageCapture.Builder()
@@ -227,8 +236,10 @@ fun ScannerScreen(
 
                 // Top frosted Pokédex HUD bar
                 ScannerTopHud(
+                    onInfoClick = { showInfoDialog = true },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
+                        .fillMaxWidth()
                         .statusBarsPadding()
                         .padding(top = 14.dp, start = 20.dp, end = 20.dp),
                 )
@@ -287,10 +298,19 @@ fun ScannerScreen(
             }
         }
     }
+
+    if (showInfoDialog) {
+        ScannerInfoDialog(
+            onDismiss = { showInfoDialog = false },
+        )
+    }
 }
 
 @Composable
-private fun ScannerTopHud(modifier: Modifier = Modifier) {
+private fun ScannerTopHud(
+    onInfoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val pulseTransition = rememberInfiniteTransition(label = "sensorPulse")
     val pulseAlpha by pulseTransition.animateFloat(
         initialValue = 0.45f,
@@ -302,12 +322,11 @@ private fun ScannerTopHud(modifier: Modifier = Modifier) {
         label = "sensorPulseAlpha",
     )
 
-    Column(
+    Box(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
+            modifier = Modifier.align(Alignment.Center),
             shape = RoundedCornerShape(999.dp),
             color = Color(0xFF141318).copy(alpha = 0.72f),
             border = BorderStroke(1.dp, TcgTheme.colors.holoAccent.copy(alpha = 0.45f)),
@@ -335,18 +354,139 @@ private fun ScannerTopHud(modifier: Modifier = Modifier) {
         }
 
         Surface(
-            shape = RoundedCornerShape(999.dp),
-            color = Color(0xFF141318).copy(alpha = 0.66f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+            onClick = onInfoClick,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(40.dp),
+            shape = CircleShape,
+            color = Color(0xFF141318).copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.scanner_info_cd),
+                    tint = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScannerInfoDialog(
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(TcgTheme.colors.holoAccent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = TcgTheme.colors.holoAccent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        },
+        title = {
             Text(
-                text = stringResource(R.string.scanner_align_hint),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
-                color = Color.White.copy(alpha = 0.94f),
-                style = MaterialTheme.typography.labelMedium,
+                text = stringResource(R.string.scanner_info_title),
                 textAlign = TextAlign.Center,
             )
-        }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CropFree,
+                        contentDescription = null,
+                        tint = TcgTheme.colors.tcgGold,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.scanner_info_usage_heading),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    InfoBullet(text = stringResource(R.string.scanner_info_usage_tip_frame))
+                    InfoBullet(text = stringResource(R.string.scanner_info_usage_tip_focus))
+                    InfoBullet(text = stringResource(R.string.scanner_info_usage_tip_glare))
+                    InfoBullet(text = stringResource(R.string.scanner_info_usage_tip_manual))
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = TcgTheme.colors.holoAccent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.scanner_info_model_heading),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    InfoBullet(text = stringResource(R.string.scanner_info_model_litert))
+                    InfoBullet(text = stringResource(R.string.scanner_info_model_hybrid))
+                    InfoBullet(text = stringResource(R.string.scanner_info_model_index))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.action_got_it),
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun InfoBullet(text: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = "•",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = TcgTheme.colors.holoAccent,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

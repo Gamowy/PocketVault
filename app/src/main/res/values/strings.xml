@@ -10,8 +10,19 @@
     <string name="action_retry">Retry</string>
 
     <!-- Scanner screen -->
-    <string name="scanner_align_hint">Align Card inside the frame • Tap to focus</string>
     <string name="scanner_live_badge">SCAN CARD</string>
+    <string name="scanner_info_cd">Scanner info</string>
+    <string name="scanner_info_title">How the Scanner Works</string>
+    <string name="scanner_info_usage_heading">Using the Scanner</string>
+    <string name="scanner_info_usage_tip_frame">Fit one card closely inside the frame — upright or upside-down both work.</string>
+    <string name="scanner_info_usage_tip_focus">Tap the preview to focus and use the flashlight toggle in low light.</string>
+    <string name="scanner_info_usage_tip_glare">Tilt slightly to reduce glare on holo or sleeved cards and keep steady.</string>
+    <string name="scanner_info_usage_tip_manual">Missing from the scan results? Tap Add Manually on the result screen or Collection tab.</string>
+    <string name="scanner_info_model_heading">Card Detection Model</string>
+    <string name="scanner_info_model_litert">Runs 100% on-device with a LiteRT neural model (GPU with automatic CPU fallback) — photos never leave your phone.</string>
+    <string name="scanner_info_model_hybrid">Combines 960-dim visual embeddings with 256-bit perceptual hashing (full card &amp; art box) across multiple crops and 0°/180° rotations.</string>
+    <string name="scanner_info_model_index">Matches against 5,242 indexed cards across 28 sets and ranks the top 5 candidates by confidence.</string>
+    <string name="action_got_it">Got it</string>
     <string name="scanner_capture_failed">Failed to capture card photo</string>
     <string name="scanner_enable_flashlight">Enable flashlight</string>
     <string name="scanner_disable_flashlight">Disable flashlight</string>
