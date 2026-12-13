@@ -20,8 +20,6 @@
 
 **PocketVault** lets you point your phone's camera at a Pokémon TCG card to identify it offline in milliseconds, inspect live market prices, and build a personal card collection — no account or cloud vision API required.
 
-> *Educational Android ML project (ProjektAppML).*
-
 ## Features
 
 - **On-Device Card Scanner** — Pokédex-styled CameraX viewfinder with tap-to-focus, flashlight, camera flip, scanner tips dialog, and top-5 candidate selection across **5,242 cards (29 sets)**.
