@@ -18,7 +18,7 @@
 
 ## About
 
-**PocketVault** lets you point your phone's camera at a Pokémon TCG card to identify it offline in milliseconds, inspect live market prices, and build a personal card collection — no account or cloud vision API required.
+**PocketVault** lets you point your phone's camera at a Pokémon TCG card to identify it offline in milliseconds, inspect live market prices, and build a personal card collection.
 
 ## Features
 
