@@ -6,11 +6,11 @@
 
 **On-device Pokémon TCG card scanner, live market price lookup, and local collection vault for Android.**
 
-[![Unit Tests](https://img.shields.io/github/actions/workflow/status/Gamowy/ProjektAppML/unit-tests.yml?branch=main&label=Unit%20Tests&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/Gamowy/ProjektAppML/actions/workflows/unit-tests.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white&style=flat-square)
 ![Android](https://img.shields.io/badge/Android-API%2024%2B-3DDC84?logo=android&logoColor=white&style=flat-square)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white&style=flat-square)
 ![LiteRT](https://img.shields.io/badge/LiteRT-On--Device%20ML-FF6F00?logo=tensorflow&logoColor=white&style=flat-square)
+[![Unit Tests](https://github.com/Gamowy/PocketVault/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/Gamowy/PocketVault/actions/workflows/unit-tests.yml)
 
 </div>
 
