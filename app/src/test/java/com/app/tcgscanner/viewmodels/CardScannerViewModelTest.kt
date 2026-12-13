@@ -136,6 +136,9 @@ class CardScannerViewModelTest {
         }
         assertTrue(clearedState.cardImages.isEmpty())
         assertTrue(clearedState.cardPricing.isEmpty())
+        withTimeout(5.seconds) {
+            dao.observeCount().first { it == 0 }
+        }
         assertTrue(dao.currentEntries.isEmpty())
     }
 }
