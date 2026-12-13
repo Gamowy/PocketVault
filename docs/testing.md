@@ -24,6 +24,16 @@ Run from the repository root (`./gradlew` on macOS/Linux, `.\gradlew.bat` on Win
 
 ---
 
+## Continuous Integration (GitHub Actions)
+
+The workflow in [`.github/workflows/unit-tests.yml`](../.github/workflows/unit-tests.yml) runs the full local unit and Robolectric test suite on `ubuntu-latest` with JDK 25 and Gradle caching:
+
+- **Automatic trigger**: Runs on every pull request (`pull_request`).
+- **Manual trigger**: Can be triggered on demand from the GitHub **Actions** tab (`workflow_dispatch`), with an optional `generate_coverage` toggle (enabled by default).
+- **Artifacts**: Always uploads `unit-test-reports` (JUnit HTML + XML) and uploads `jacoco-coverage-report` when coverage generation is enabled.
+
+---
+
 ## Testing Strategy & Layers
 
 All tests live under `app/src/test/java/com/app/tcgscanner/` and fall into four tiers:
